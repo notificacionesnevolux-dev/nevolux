@@ -34,6 +34,22 @@ async function actualizarPassword(id, passwordHash) {
   await pool.query('UPDATE usuarios SET password_hash = ? WHERE id = ?', [passwordHash, id]);
 }
 
+async function guardarTokenReset(id, tokenHash, expira) {
+  await pool.query('UPDATE usuarios SET reset_token = ?, reset_token_expira = ? WHERE id = ?', [tokenHash, expira, id]);
+}
+
+async function buscarPorTokenReset(tokenHash) {
+  const [rows] = await pool.query(
+    'SELECT * FROM usuarios WHERE reset_token = ? AND reset_token_expira > NOW()',
+    [tokenHash]
+  );
+  return rows[0] || null;
+}
+
+async function limpiarTokenReset(id) {
+  await pool.query('UPDATE usuarios SET reset_token = NULL, reset_token_expira = NULL WHERE id = ?', [id]);
+}
+
 async function eliminar(id) {
   await pool.query('DELETE FROM usuarios WHERE id = ?', [id]);
 }
@@ -43,4 +59,7 @@ async function listarPorRol(rol) {
   return rows;
 }
 
-module.exports = { crear, buscarPorCorreo, buscarPorId, actualizarDatos, actualizarPassword, eliminar, listarPorRol };
+module.exports = {
+  crear, buscarPorCorreo, buscarPorId, actualizarDatos, actualizarPassword, eliminar, listarPorRol,
+  guardarTokenReset, buscarPorTokenReset, limpiarTokenReset
+};

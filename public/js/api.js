@@ -14,6 +14,8 @@ const ENDPOINTS = {
   login: "/auth/login",
   registroEstudiante: "/auth/registro/estudiante",
   registroAsesor: "/auth/registro/asesor",
+  recuperarPassword: "/auth/recuperar",
+  restablecerPassword: "/auth/restablecer",
 
   // materias
   materias: "/materias",
@@ -38,6 +40,12 @@ const ENDPOINTS = {
   misSolicitudesAsesor: "/solicitudes/asesor",
   responderSolicitud: (id) => `/solicitudes/${id}/responder`,
   cancelarSolicitud: (id) => `/solicitudes/${id}/cancelar`,
+  archivarSolicitudAsesor: (id) => `/solicitudes/${id}/archivar-asesor`,
+  archivarSolicitudEstudiante: (id) => `/solicitudes/${id}/archivar-estudiante`,
+  desarchivarSolicitudAsesor: (id) => `/solicitudes/${id}/desarchivar-asesor`,
+  desarchivarSolicitudEstudiante: (id) => `/solicitudes/${id}/desarchivar-estudiante`,
+  misSolicitudesArchivadasEstudiante: "/solicitudes/estudiante/archivadas",
+  misSolicitudesArchivadasAsesor: "/solicitudes/asesor/archivadas",
 
   // asesorías activas
   finalizarAsesoria: (solicitudId) => `/asesorias/${solicitudId}/finalizar`,
@@ -45,13 +53,27 @@ const ENDPOINTS = {
   // chat
   chatMensajes: (solicitudId) => `/chat/${solicitudId}/mensajes`,
 
+  // calificaciones
+  calificarAsesoria: "/calificaciones",
+
   // examen (certificación de asesor)
   examenIniciar: "/examenes/iniciar",
   examenResponder: "/examenes/responder",
+  misIntentosExamen: "/examenes/mis-intentos",
 
   // quejas y sugerencias
   quejas: "/quejas",
+  misQuejas: "/quejas/mias",
   responderQueja: (id) => `/quejas/${id}/responder`,
+  archivarQueja: (id) => `/quejas/${id}/archivar`,
+  archivarQuejaPropia: (id) => `/quejas/${id}/archivar-propia`,
+  desarchivarQuejaPropia: (id) => `/quejas/${id}/desarchivar-propia`,
+
+  // notificaciones
+  notificaciones: "/notificaciones",
+  notificacionesNoLeidas: "/notificaciones/no-leidas",
+  marcarNotificacionLeida: (id) => `/notificaciones/${id}/leer`,
+  marcarTodasNotificacionesLeidas: "/notificaciones/leer-todas",
 
   // admin
   adminEstudiantes: "/admin/estudiantes",
@@ -59,6 +81,7 @@ const ENDPOINTS = {
   adminEliminarCuenta: (id) => `/admin/cuentas/${id}`,
   adminRestablecerPassword: (id) => `/admin/cuentas/${id}/password`,
   adminRevisarAsesorMateria: (asesorMateriaId) => `/admin/asesor-materia/${asesorMateriaId}/revisar`,
+  adminDetalleIntento: (asesorMateriaId) => `/admin/asesor-materia/${asesorMateriaId}/intento`,
 };
 
 function getSession() {
@@ -113,16 +136,95 @@ async function apiFetch(path, { method = "GET", body, auth = true } = {}) {
   const data = isJson ? await res.json().catch(() => ({})) : null;
 
   if (res.status === 401) {
-    clearSession();
-    window.location.href = "/index.html";
-    throw new Error("Sesión expirada");
+    // Un 401 solo significa "sesión expirada" si esta petición mandaba un
+    // token (auth: true). Si auth es false (login, registro, recuperar
+    // contraseña), un 401 es simplemente "credenciales incorrectas" y debe
+    // mostrarse como error normal, no como si hubiera una sesión que expiro.
+    if (auth) {
+      clearSession();
+      window.location.href = "/index.html";
+      throw new Error("Sesión expirada");
+    }
+    throw new Error((data && (data.mensaje || data.message || data.error)) || "Correo o contraseña incorrectos.");
   }
 
   if (!res.ok) {
     throw new Error((data && (data.mensaje || data.message || data.error)) || `Error ${res.status}`);
   }
 
+  // El backend envuelve las respuestas exitosas como { ok: true, data: ... }.
+  // Desempaquetamos aquí para que el resto del código pueda usar directamente
+  // el resultado (un array, un objeto, lo que sea) sin acordarse de ".data".
+  if (data && typeof data === "object" && "ok" in data && "data" in data) {
+    return data.data;
+  }
+
   return data;
+}
+
+/**
+ * Sube un archivo a un endpoint que espera multipart/form-data (como /estudiantes/foto
+ * o /asesores/foto). No se puede usar apiFetch para esto porque esa función siempre
+ * manda Content-Type: application/json.
+ *
+ * @param {string} path - ruta relativa a /api, ej. ENDPOINTS.fotoEstudiante
+ * @param {File} file - el archivo (ej. de un <input type="file">)
+ * @param {string} campo - nombre del campo que espera el backend (por defecto "foto")
+ */
+async function apiUpload(path, file, campo = "foto") {
+  const headers = {};
+  const session = getSession();
+  if (session && session.token) headers["Authorization"] = `Bearer ${session.token}`;
+  // OJO: no se pone "Content-Type" a mano; el navegador arma el boundary
+  // correcto de multipart/form-data solo si lo dejamos que lo haga él.
+
+  const formData = new FormData();
+  formData.append(campo, file);
+
+  let res;
+  try {
+    res = await fetch(`${API_BASE}${path}`, {
+      method: "POST",
+      headers,
+      body: formData,
+    });
+  } catch (err) {
+    throw new Error("No se pudo conectar con el servidor. ¿Está corriendo el backend?");
+  }
+
+  const isJson = res.headers.get("content-type")?.includes("application/json");
+  const data = isJson ? await res.json().catch(() => ({})) : null;
+
+  if (res.status === 401) {
+    if (session && session.token) {
+      clearSession();
+      window.location.href = "/index.html";
+      throw new Error("Sesión expirada");
+    }
+    throw new Error((data && (data.mensaje || data.message || data.error)) || "No autorizado.");
+  }
+
+  if (!res.ok) {
+    throw new Error((data && (data.mensaje || data.message || data.error)) || `Error ${res.status}`);
+  }
+
+  if (data && typeof data === "object" && "ok" in data && "data" in data) {
+    return data.data;
+  }
+
+  return data;
+}
+
+/**
+ * Convierte una ruta relativa que devuelve el backend (ej. "/uploads/foto.jpg")
+ * en una URL completa y correcta, sin importar si el frontend y el backend
+ * corren en el mismo origen (producción) o en puertos distintos (local).
+ */
+function resolverUrlArchivo(ruta) {
+  if (!ruta) return "";
+  if (/^https?:\/\//i.test(ruta)) return ruta; // ya es absoluta
+  const origenBackend = API_BASE.replace(/\/api$/, "");
+  return `${origenBackend}${ruta}`;
 }
 
 /** Protege una página de dashboard: redirige si no hay sesión o el rol no coincide. */

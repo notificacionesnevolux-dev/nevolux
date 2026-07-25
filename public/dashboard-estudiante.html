@@ -4,14 +4,26 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Nevolux — Panel del estudiante</title>
-<link rel="stylesheet" href="css/styles.css" />
+<link rel="stylesheet" href="css/styles-estudiante.css" />
 </head>
 <body>
   <div class="app-shell">
     <aside class="sidebar">
       <div class="brand">nevo<span style="color:var(--accent)">lux</span></div>
+
+      <div style="position:relative; margin: 0.8rem 0 1rem;">
+        <button id="btn-notificaciones" class="btn btn-ghost" style="width:100%; display:flex; align-items:center; justify-content:space-between; padding:0.6rem 0.9rem;">
+          <span>🔔 Notificaciones</span>
+          <span id="notif-badge" class="badge badge-block hidden" style="margin-left:0.5rem;">0</span>
+        </button>
+        <div id="notif-panel" class="card hidden" style="position:absolute; top:110%; left:0; width:280px; max-height:320px; overflow-y:auto; z-index:50;">
+          <div id="notif-lista"></div>
+        </div>
+      </div>
+
       <div class="nav-group">
         <div class="nav-item active" data-view="solicitar">Buscar asesor</div>
+        <div class="nav-item" data-view="perfil">Mi perfil</div>
         <div class="nav-item" data-view="mis-solicitudes">Mis solicitudes</div>
         <div class="nav-item" data-view="chat">Chat</div>
         <div class="nav-item" data-view="quejas">Quejas y sugerencias</div>
@@ -43,10 +55,60 @@
           <span class="eyebrow">Paso 2</span>
           <h3 style="margin-bottom:0.8rem;">Asesores aprobados en esta materia</h3>
           <table id="tabla-asesores">
-            <thead><tr><th>Nombre</th><th>Currículum</th><th></th></tr></thead>
+            <thead><tr><th>Nombre</th><th>Carrera</th><th>Cuatrimestre</th><th>Currículum</th><th>Disponibilidad</th><th>Calificación</th><th></th></tr></thead>
             <tbody></tbody>
           </table>
           <div class="empty-state hidden" id="asesores-empty">Selecciona una materia para ver a sus asesores.</div>
+        </div>
+      </section>
+
+      <!-- Vista: mi perfil -->
+      <section id="view-perfil" class="hidden">
+        <div class="main-header">
+          <div>
+            <span class="eyebrow">Cuenta</span>
+            <h1>Mi perfil</h1>
+          </div>
+        </div>
+        <div class="card">
+          <div style="display:flex; align-items:center; gap:1.4rem; flex-wrap:wrap;">
+            <img id="perfil-foto-preview" src="" alt="Foto de perfil"
+                 style="width:96px; height:96px; border-radius:50%; object-fit:cover; border:2px solid var(--card-border); display:none;" />
+            <div id="perfil-foto-placeholder"
+                 style="width:96px; height:96px; border-radius:50%; background:rgba(255,255,255,0.12); border:2px solid var(--card-border); display:flex; align-items:center; justify-content:center; color:var(--text-muted); font-size:0.78rem; text-align:center;">
+              Sin foto
+            </div>
+            <div>
+              <label for="perfil-foto-input" style="margin:0;">Foto de perfil</label>
+              <input type="file" id="perfil-foto-input" accept="image/*" style="max-width:280px; padding:0.5rem 0.7rem;" />
+              <div class="form-msg" id="perfil-foto-msg" style="margin-top:0.6rem;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:1.2rem;">
+          <h3>Mis datos</h3>
+          <p style="color:var(--text-muted); font-size:0.82rem; margin-top:0.3rem;">
+            Estos datos son de solo lectura. Si hay un error, repórtalo en "Quejas y sugerencias" para que el administrador lo corrija.
+          </p>
+          <div class="grid grid-2" style="margin-top:1rem;">
+            <div><span class="eyebrow">Nombre(s)</span><div id="perfil-nombre" style="margin-top:0.3rem;">—</div></div>
+            <div><span class="eyebrow">Apellido paterno</span><div id="perfil-ap" style="margin-top:0.3rem;">—</div></div>
+          </div>
+          <div class="grid grid-2" style="margin-top:1rem;">
+            <div><span class="eyebrow">Apellido materno</span><div id="perfil-am" style="margin-top:0.3rem;">—</div></div>
+            <div><span class="eyebrow">Fecha de nacimiento</span><div id="perfil-nacimiento" style="margin-top:0.3rem;">—</div></div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:1.2rem;">
+          <h3>Cambiar contraseña</h3>
+          <div class="grid grid-2">
+            <div><label for="perfil-pass-actual">Contraseña actual</label><input type="password" id="perfil-pass-actual" /></div>
+            <div><label for="perfil-pass-nueva">Contraseña nueva</label><input type="password" id="perfil-pass-nueva" minlength="8" /></div>
+          </div>
+          <button class="btn btn-primary" id="btn-cambiar-password" style="margin-top:1rem;">Cambiar contraseña</button>
+          <div class="form-msg" id="perfil-password-msg"></div>
         </div>
       </section>
 
@@ -57,6 +119,7 @@
             <span class="eyebrow">Seguimiento</span>
             <h1>Mis solicitudes</h1>
           </div>
+          <button class="btn btn-ghost" id="btn-toggle-archivadas-estudiante" onclick="toggleArchivadasEstudiante()">Ver archivadas</button>
         </div>
         <div class="card">
           <table id="tabla-solicitudes">
@@ -99,8 +162,17 @@
             <span class="eyebrow">Buzón directo al administrador</span>
             <h1>Quejas y sugerencias</h1>
           </div>
+          <button class="btn btn-ghost" id="btn-toggle-archivadas-quejas-estudiante" onclick="toggleArchivadasQuejasEstudiante()">Ver archivadas</button>
         </div>
         <div class="card">
+          <h3 style="margin-bottom:0.8rem;">Historial y respuestas</h3>
+          <table id="tabla-mis-quejas">
+            <thead><tr><th>Tipo</th><th>Mensaje</th><th>Estado</th><th>Respuesta del admin</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <div class="empty-state hidden" id="mis-quejas-empty">Todavía no has enviado ninguna queja o sugerencia.</div>
+        </div>
+        <div class="card" style="margin-top:1.2rem;">
           <label for="queja-tipo">Tipo</label>
           <select id="queja-tipo" style="max-width:220px;">
             <option value="queja">Queja</option>
@@ -115,7 +187,26 @@
     </main>
   </div>
 
+  <!-- Modal: calificar asesoría finalizada -->
+  <div id="modal-calificar" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.65); z-index:999; align-items:center; justify-content:center; padding:2rem;">
+    <div class="card" style="max-width:420px; width:100%;">
+      <span class="eyebrow">Asesoría finalizada</span>
+      <h2 style="margin-top:0.3rem;">¿Cómo estuvo tu asesoría?</h2>
+      <div id="calificar-estrellas" style="display:flex; gap:0.4rem; font-size:2rem; margin:1rem 0; cursor:pointer;">
+        <span data-valor="1">☆</span><span data-valor="2">☆</span><span data-valor="3">☆</span><span data-valor="4">☆</span><span data-valor="5">☆</span>
+      </div>
+      <label for="calificar-comentario">Comentario (opcional)</label>
+      <textarea id="calificar-comentario" rows="3"></textarea>
+      <div class="form-msg" id="calificar-msg"></div>
+      <div style="display:flex; gap:0.6rem; margin-top:1rem;">
+        <button class="btn btn-primary" id="btn-enviar-calificacion" style="flex:1;">Enviar calificación</button>
+        <button class="btn btn-ghost" id="btn-omitir-calificacion">Omitir</button>
+      </div>
+    </div>
+  </div>
+
   <script src="js/api.js"></script>
+  <script src="js/notificaciones.js"></script>
   <script src="js/estudiante.js"></script>
 </body>
 </html>

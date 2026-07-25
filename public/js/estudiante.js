@@ -2,16 +2,94 @@ const session = requireRole("estudiante");
 if (session) document.getElementById("session-nombre").textContent = session.nombre || "Estudiante";
 
 // ---------- navegación ----------
-const views = ["solicitar", "mis-solicitudes", "chat", "quejas"];
+const views = ["solicitar", "perfil", "mis-solicitudes", "chat", "quejas"];
 document.querySelectorAll(".nav-item").forEach((item) => {
   item.addEventListener("click", () => {
     document.querySelectorAll(".nav-item").forEach((i) => i.classList.remove("active"));
     item.classList.add("active");
     views.forEach((v) => document.getElementById(`view-${v}`).classList.add("hidden"));
     document.getElementById(`view-${item.dataset.view}`).classList.remove("hidden");
+    if (item.dataset.view === "perfil") cargarFotoPerfil();
     if (item.dataset.view === "mis-solicitudes") cargarSolicitudes();
     if (item.dataset.view === "chat") cargarConversaciones();
+    if (item.dataset.view === "quejas") cargarMisQuejas();
   });
+});
+
+// ---------- mi perfil / foto ----------
+async function cargarFotoPerfil() {
+  const preview = document.getElementById("perfil-foto-preview");
+  const placeholder = document.getElementById("perfil-foto-placeholder");
+  try {
+    const perfil = await apiFetch(ENDPOINTS.perfilEstudiante);
+    if (perfil && perfil.foto_perfil) {
+      preview.src = resolverUrlArchivo(perfil.foto_perfil);
+      preview.style.display = "block";
+      placeholder.style.display = "none";
+    } else {
+      preview.style.display = "none";
+      placeholder.style.display = "flex";
+    }
+    document.getElementById("perfil-nombre").textContent = perfil.nombre || "—";
+    document.getElementById("perfil-ap").textContent = perfil.apellido_paterno || "—";
+    document.getElementById("perfil-am").textContent = perfil.apellido_materno || "—";
+    if (perfil.fecha_nacimiento) {
+      const fecha = new Date(String(perfil.fecha_nacimiento).slice(0, 10) + "T00:00:00");
+      document.getElementById("perfil-nacimiento").textContent = fecha.toLocaleDateString("es-MX", {
+        day: "2-digit", month: "2-digit", year: "numeric",
+      });
+    } else {
+      document.getElementById("perfil-nacimiento").textContent = "—";
+    }
+  } catch (err) {
+    console.warn(err.message);
+  }
+}
+
+document.getElementById("btn-cambiar-password").addEventListener("click", async () => {
+  const msg = document.getElementById("perfil-password-msg");
+  msg.className = "form-msg";
+  const password_actual = document.getElementById("perfil-pass-actual").value;
+  const password_nueva = document.getElementById("perfil-pass-nueva").value;
+  if (!password_actual || !password_nueva) {
+    msg.textContent = "Completa ambos campos.";
+    msg.className = "form-msg show error";
+    return;
+  }
+  try {
+    await apiFetch(ENDPOINTS.passwordEstudiante, { method: "PUT", body: { password_actual, password_nueva } });
+    msg.textContent = "Contraseña actualizada.";
+    msg.className = "form-msg show ok";
+    document.getElementById("perfil-pass-actual").value = "";
+    document.getElementById("perfil-pass-nueva").value = "";
+  } catch (err) {
+    msg.textContent = err.message;
+    msg.className = "form-msg show error";
+  }
+});
+
+document.getElementById("perfil-foto-input").addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const msg = document.getElementById("perfil-foto-msg");
+  msg.className = "form-msg";
+  try {
+    const perfil = await apiUpload(ENDPOINTS.fotoEstudiante, file, "foto");
+    msg.textContent = "Foto actualizada.";
+    msg.className = "form-msg show ok";
+    if (perfil && perfil.foto_perfil) {
+      const preview = document.getElementById("perfil-foto-preview");
+      const placeholder = document.getElementById("perfil-foto-placeholder");
+      preview.src = `${resolverUrlArchivo(perfil.foto_perfil)}?t=${Date.now()}`;
+      preview.style.display = "block";
+      placeholder.style.display = "none";
+    }
+  } catch (err) {
+    msg.textContent = err.message;
+    msg.className = "form-msg show error";
+  } finally {
+    e.target.value = "";
+  }
 });
 
 // ---------- paso 1: materias ----------
@@ -51,10 +129,22 @@ async function cargarAsesoresDeMateria(materiaId) {
     lista.forEach((a) => {
       const tr = document.createElement("tr");
       const nombreCompleto = [a.nombre, a.apellido_paterno, a.apellido_materno].filter(Boolean).join(" ");
+      const totalCal = Number(a.calificacion_total || 0);
+      const promedioCal = Number(a.calificacion_promedio || 0);
+      const calificacionHtml = totalCal > 0
+        ? `⭐ ${promedioCal.toFixed(1)} <span style="color:var(--text-muted); font-size:0.78rem;">(${totalCal})</span>`
+        : `<span style="color:var(--text-muted); font-size:0.8rem;">Sin calificaciones</span>`;
+      const horariosHtml = a.horarios
+        ? `<span style="font-size:0.8rem;">${a.horarios.split(" | ").join("<br>")}</span>`
+        : `<span style="color:var(--text-muted); font-size:0.8rem;">Sin horarios registrados</span>`;
       tr.innerHTML = `<td>${nombreCompleto || a.nombre}</td>
+        <td>${a.carrera ?? "—"}</td>
+        <td>${a.cuatrimestre ?? "—"}</td>
         <td style="color:var(--text-muted); font-size:0.85rem;">${a.curriculum ?? "—"}</td>
+        <td>${horariosHtml}</td>
+        <td>${calificacionHtml}</td>
         <td><button class="btn btn-primary" style="padding:0.4rem 0.9rem; font-size:0.82rem;"
-            onclick="solicitarAsesor(${a.id}, ${materiaId})">Solicitar</button></td>`;
+            onclick="solicitarAsesor(${a.asesor_id}, ${materiaId})">Solicitar</button></td>`;
       tbody.appendChild(tr);
     });
   } catch (err) {
@@ -76,27 +166,46 @@ async function solicitarAsesor(asesorId, materiaId) {
 }
 
 // ---------- mis solicitudes ----------
+let mostrandoArchivadasEstudiante = false;
+
 async function cargarSolicitudes() {
   const tbody = document.querySelector("#tabla-solicitudes tbody");
   const empty = document.getElementById("solicitudes-empty");
+  const btnToggle = document.getElementById("btn-toggle-archivadas-estudiante");
   try {
-    const solicitudes = await apiFetch(ENDPOINTS.misSolicitudesEstudiante);
+    const endpoint = mostrandoArchivadasEstudiante ? ENDPOINTS.misSolicitudesArchivadasEstudiante : ENDPOINTS.misSolicitudesEstudiante;
+    const solicitudes = await apiFetch(endpoint);
     const lista = Array.isArray(solicitudes) ? solicitudes : solicitudes.solicitudes || [];
     tbody.innerHTML = "";
+    if (btnToggle) {
+      btnToggle.textContent = mostrandoArchivadasEstudiante ? "Ver solicitudes activas" : "Ver archivadas";
+    }
     if (lista.length === 0) {
+      empty.textContent = mostrandoArchivadasEstudiante ? "No tienes solicitudes archivadas." : "Todavía no has solicitado ningún asesor.";
       empty.classList.remove("hidden");
       return;
     }
     empty.classList.add("hidden");
     lista.forEach((s) => {
       const estado = s.estado ?? (s.aceptar === true ? "aceptada" : s.aceptar === false ? "rechazada" : "pendiente");
-      const badgeClass = estado === "aceptada" ? "badge-ok" : estado === "rechazada" || estado === "cancelada" ? "badge-block" : "badge-pending";
+      const badgeClass = estado === "aceptada" ? "badge-ok"
+        : estado === "finalizada" ? "badge-pending"
+        : estado === "rechazada" || estado === "cancelada" ? "badge-block"
+        : "badge-pending";
       const cancelable = estado === "pendiente" || estado === "aceptada";
+      const esTerminal = estado === "finalizada" || estado === "rechazada" || estado === "cancelada";
       const tr = document.createElement("tr");
+      const acciones = mostrandoArchivadasEstudiante
+        ? `<button class="btn btn-ghost" style="padding:0.35rem 0.8rem; font-size:0.8rem;" onclick="desarchivarSolicitud(${s.id})">Desarchivar</button>`
+        : cancelable
+          ? `<button class="btn btn-ghost" style="padding:0.35rem 0.8rem; font-size:0.8rem;" onclick="cancelarSolicitud(${s.id})">Cancelar</button>`
+          : esTerminal
+          ? `<button class="btn btn-ghost" style="padding:0.35rem 0.8rem; font-size:0.8rem;" onclick="archivarSolicitud(${s.id})">Archivar</button>`
+          : "";
       tr.innerHTML = `<td>${s.materia?.nombre ?? s.materia_id ?? "—"}</td>
         <td>${s.asesor?.nombre ?? "—"}</td>
         <td><span class="badge ${badgeClass}">${estado}</span></td>
-        <td>${cancelable ? `<button class="btn btn-ghost" style="padding:0.35rem 0.8rem; font-size:0.8rem;" onclick="cancelarSolicitud(${s.id})">Cancelar</button>` : ""}</td>`;
+        <td>${acciones}</td>`;
       tbody.appendChild(tr);
     });
   } catch (err) {
@@ -105,10 +214,34 @@ async function cargarSolicitudes() {
   }
 }
 
+function toggleArchivadasEstudiante() {
+  mostrandoArchivadasEstudiante = !mostrandoArchivadasEstudiante;
+  cargarSolicitudes();
+}
+
 async function cancelarSolicitud(id) {
   if (!confirm("¿Cancelar esta solicitud?")) return;
   try {
     await apiFetch(ENDPOINTS.cancelarSolicitud(id), { method: "PUT" });
+    cargarSolicitudes();
+  } catch (err) {
+    alert(err.message);
+  }
+}
+
+async function archivarSolicitud(id) {
+  if (!confirm("¿Archivar esta solicitud? Dejará de verse en tu historial, pero no se borra.")) return;
+  try {
+    await apiFetch(ENDPOINTS.archivarSolicitudEstudiante(id), { method: "PUT" });
+    cargarSolicitudes();
+  } catch (err) {
+    alert(err.message);
+  }
+}
+
+async function desarchivarSolicitud(id) {
+  try {
+    await apiFetch(ENDPOINTS.desarchivarSolicitudEstudiante(id), { method: "PUT" });
     cargarSolicitudes();
   } catch (err) {
     alert(err.message);
@@ -193,14 +326,135 @@ document.getElementById("btn-finalizar-asesoria").addEventListener("click", asyn
   if (!confirm("¿Dar por finalizada esta asesoría?")) return;
   try {
     await apiFetch(ENDPOINTS.finalizarAsesoria(chatActivo), { method: "PUT" });
-    alert("Asesoría finalizada.");
     cargarConversaciones();
+    abrirModalCalificar(chatActivo);
   } catch (err) {
     alert(err.message);
   }
 });
 
+// ---------- calificar asesoría ----------
+let solicitudACalificar = null;
+let estrellasSeleccionadas = 0;
+
+function abrirModalCalificar(solicitudId) {
+  solicitudACalificar = solicitudId;
+  estrellasSeleccionadas = 0;
+  document.getElementById("calificar-comentario").value = "";
+  document.getElementById("calificar-msg").className = "form-msg";
+  pintarEstrellas(0);
+  document.getElementById("modal-calificar").style.display = "flex";
+}
+
+function pintarEstrellas(hasta) {
+  document.querySelectorAll("#calificar-estrellas span").forEach((el) => {
+    el.textContent = Number(el.dataset.valor) <= hasta ? "★" : "☆";
+  });
+}
+
+document.querySelectorAll("#calificar-estrellas span").forEach((el) => {
+  el.addEventListener("mouseenter", () => pintarEstrellas(Number(el.dataset.valor)));
+  el.addEventListener("mouseleave", () => pintarEstrellas(estrellasSeleccionadas));
+  el.addEventListener("click", () => {
+    estrellasSeleccionadas = Number(el.dataset.valor);
+    pintarEstrellas(estrellasSeleccionadas);
+  });
+});
+
+document.getElementById("btn-omitir-calificacion").addEventListener("click", () => {
+  document.getElementById("modal-calificar").style.display = "none";
+});
+
+document.getElementById("btn-enviar-calificacion").addEventListener("click", async () => {
+  const msg = document.getElementById("calificar-msg");
+  if (estrellasSeleccionadas < 1) {
+    msg.textContent = "Selecciona al menos una estrella.";
+    msg.className = "form-msg show error";
+    return;
+  }
+  try {
+    await apiFetch(ENDPOINTS.calificarAsesoria, {
+      method: "POST",
+      body: {
+        solicitud_id: solicitudACalificar,
+        estrellas: estrellasSeleccionadas,
+        comentario: document.getElementById("calificar-comentario").value.trim(),
+      },
+    });
+    document.getElementById("modal-calificar").style.display = "none";
+    alert("¡Gracias por tu calificación!");
+  } catch (err) {
+    msg.textContent = err.message;
+    msg.className = "form-msg show error";
+  }
+});
+
 // ---------- quejas y sugerencias ----------
+let mostrandoArchivadasQuejasEstudiante = false;
+
+async function cargarMisQuejas() {
+  const tbody = document.querySelector("#tabla-mis-quejas tbody");
+  const empty = document.getElementById("mis-quejas-empty");
+  const btnToggle = document.getElementById("btn-toggle-archivadas-quejas-estudiante");
+  try {
+    const quejas = await apiFetch(`${ENDPOINTS.misQuejas}?archivadas=${mostrandoArchivadasQuejasEstudiante}`);
+    const lista = Array.isArray(quejas) ? quejas : quejas.quejas || [];
+    tbody.innerHTML = "";
+    if (btnToggle) {
+      btnToggle.textContent = mostrandoArchivadasQuejasEstudiante ? "Ver activas" : "Ver archivadas";
+    }
+    if (lista.length === 0) {
+      empty.textContent = mostrandoArchivadasQuejasEstudiante
+        ? "No tienes quejas o sugerencias archivadas."
+        : "Todavía no has enviado ninguna queja o sugerencia.";
+      empty.classList.remove("hidden");
+      return;
+    }
+    empty.classList.add("hidden");
+    lista.forEach((q) => {
+      const badgeClass = q.estatus === "atendida" ? "badge-ok" : "badge-pending";
+      const tr = document.createElement("tr");
+      const accion = mostrandoArchivadasQuejasEstudiante
+        ? `<button class="btn btn-ghost" style="padding:0.35rem 0.8rem; font-size:0.78rem;" onclick="desarchivarQuejaPropia(${q.id})">Desarchivar</button>`
+        : q.estatus === "atendida"
+          ? `<button class="btn btn-ghost" style="padding:0.35rem 0.8rem; font-size:0.78rem;" onclick="archivarQuejaPropia(${q.id})">Archivar</button>`
+          : "";
+      tr.innerHTML = `<td>${q.tipo === "sugerencia" ? "Sugerencia" : "Queja"}</td>
+        <td>${q.mensaje}</td>
+        <td><span class="badge ${badgeClass}">${q.estatus}</span></td>
+        <td>${q.respuesta_admin ? q.respuesta_admin : "<span style='color:var(--text-muted)'>Sin respuesta todavía</span>"}</td>
+        <td>${accion}</td>`;
+      tbody.appendChild(tr);
+    });
+  } catch (err) {
+    empty.textContent = err.message;
+    empty.classList.remove("hidden");
+  }
+}
+
+function toggleArchivadasQuejasEstudiante() {
+  mostrandoArchivadasQuejasEstudiante = !mostrandoArchivadasQuejasEstudiante;
+  cargarMisQuejas();
+}
+
+async function archivarQuejaPropia(id) {
+  try {
+    await apiFetch(ENDPOINTS.archivarQuejaPropia(id), { method: "PUT" });
+    cargarMisQuejas();
+  } catch (err) {
+    alert(err.message);
+  }
+}
+
+async function desarchivarQuejaPropia(id) {
+  try {
+    await apiFetch(ENDPOINTS.desarchivarQuejaPropia(id), { method: "PUT" });
+    cargarMisQuejas();
+  } catch (err) {
+    alert(err.message);
+  }
+}
+
 document.getElementById("btn-enviar-queja").addEventListener("click", async () => {
   const msg = document.getElementById("queja-msg");
   const mensaje = document.getElementById("queja-mensaje").value.trim();
@@ -213,6 +467,7 @@ document.getElementById("btn-enviar-queja").addEventListener("click", async () =
     msg.textContent = "Enviado. El administrador lo revisará pronto.";
     msg.className = "form-msg show ok";
     document.getElementById("queja-mensaje").value = "";
+    cargarMisQuejas();
   } catch (err) {
     msg.textContent = err.message;
     msg.className = "form-msg show error";

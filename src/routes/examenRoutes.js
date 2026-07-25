@@ -76,4 +76,17 @@ router.post('/iniciar', controller.iniciar);
  *       200: { description: Resultado del examen }
  */
 router.post('/responder', controller.responder);
+
+/**
+ * @swagger
+ * /api/examenes/mis-intentos:
+ *   get:
+ *     summary: Historial de intentos de examen del asesor autenticado
+ *     tags: [Examenes]
+ *     security: [{ bearerAuth: [] }]
+ *     responses:
+ *       200: { description: Lista de intentos con puntaje y resultado }
+ */
+router.get('/mis-intentos', controller.misIntentos);
+
 module.exports = router;

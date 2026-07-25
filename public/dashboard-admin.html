@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Nevolux — Panel del administrador</title>
-<link rel="stylesheet" href="css/styles.css" />
+<link rel="stylesheet" href="css/styles-admin.css" />
 </head>
 <body>
   <div class="app-shell">
@@ -35,7 +35,7 @@
         </div>
         <div class="card">
           <table id="tabla-estudiantes">
-            <thead><tr><th>Nombre</th><th>Correo</th><th>Matrícula</th><th>Cuatrimestre</th><th></th></tr></thead>
+            <thead><tr><th>Nombre</th><th>Correo</th><th>Matrícula</th><th>Carrera</th><th>Cuatrimestre</th><th></th></tr></thead>
             <tbody></tbody>
           </table>
           <div class="empty-state hidden" id="estudiantes-empty">No hay estudiantes registrados.</div>
@@ -52,7 +52,7 @@
         </div>
         <div class="card">
           <table id="tabla-asesores">
-            <thead><tr><th>Nombre</th><th>Correo</th><th>Materias</th><th></th></tr></thead>
+            <thead><tr><th>Nombre</th><th>Correo</th><th>Carrera</th><th>Cuatrimestre</th><th>Calificación</th><th>Materias</th><th></th></tr></thead>
             <tbody></tbody>
           </table>
           <div class="empty-state hidden" id="asesores-empty">No hay asesores registrados.</div>
@@ -66,6 +66,10 @@
             <span class="eyebrow">Buzón</span>
             <h1>Quejas y sugerencias</h1>
           </div>
+          <label style="display:flex; align-items:center; gap:0.5rem; font-size:0.85rem; color:var(--text-muted);">
+            <input type="checkbox" id="toggle-archivadas" />
+            Mostrar archivadas
+          </label>
         </div>
         <div class="card">
           <table id="tabla-quejas">
@@ -76,6 +80,17 @@
         </div>
       </section>
     </main>
+  </div>
+
+  <!-- Modal: detalle del intento de examen de un asesor -->
+  <div id="modal-intento" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.65); z-index:999; align-items:center; justify-content:center; padding:2rem;">
+    <div class="card" style="max-width:720px; width:100%; max-height:85vh; overflow-y:auto; position:relative;">
+      <button id="modal-intento-cerrar" class="btn btn-ghost" style="position:absolute; top:1rem; right:1rem; padding:0.3rem 0.8rem; font-size:0.8rem;">Cerrar ✕</button>
+      <span class="eyebrow">Revisión de examen</span>
+      <h2 style="margin-top:0.3rem;">Detalle del intento</h2>
+      <div id="modal-intento-resumen" style="margin:0.8rem 0 1.2rem; font-size:0.95rem;"></div>
+      <div id="modal-intento-preguntas"></div>
+    </div>
   </div>
 
   <script src="js/api.js"></script>

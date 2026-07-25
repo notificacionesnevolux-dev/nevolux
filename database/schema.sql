@@ -51,7 +51,7 @@ CREATE TABLE asesor_materia (
   id INT AUTO_INCREMENT PRIMARY KEY,
   asesor_id INT NOT NULL,
   materia_id INT NOT NULL,
-  estatus ENUM('pendiente','aprobado','rechazado') DEFAULT 'pendiente',
+  estatus ENUM('pendiente','en_revision','aprobado','rechazado') DEFAULT 'pendiente',
   fecha_bloqueo_hasta DATE DEFAULT NULL,
   FOREIGN KEY (asesor_id) REFERENCES asesores(id) ON DELETE CASCADE,
   FOREIGN KEY (materia_id) REFERENCES materias(id) ON DELETE CASCADE,

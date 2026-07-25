@@ -112,4 +112,21 @@ router.put('/cuentas/:id/password', controller.restablecerPassword);
  */
 router.put('/asesor-materia/:asesorMateriaId/revisar', controller.revisarSolicitudAsesor);
 
+/**
+ * @swagger
+ * /api/admin/asesor-materia/{asesorMateriaId}/intento:
+ *   get:
+ *     summary: Ver el detalle pregunta por pregunta del ultimo intento de examen de un asesor en una materia
+ *     tags: [Administrador]
+ *     security: [{ bearerAuth: [] }]
+ *     parameters:
+ *       - in: path
+ *         name: asesorMateriaId
+ *         required: true
+ *         schema: { type: integer }
+ *     responses:
+ *       200: { description: OK }
+ */
+router.get('/asesor-materia/:asesorMateriaId/intento', controller.detalleIntentoAsesor);
+
 module.exports = router;

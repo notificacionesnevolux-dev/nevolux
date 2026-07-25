@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Nevolux — Restablecer contraseña</title>
+<link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="bg-slideshow">
+    <div class="bg-slide active" style="background-image:url('assets/img/fondo-campus.jpg')"></div>
+  </div>
+
+  <div class="auth-shell">
+    <div class="auth-side"></div>
+
+    <div class="auth-form-col">
+      <div class="auth-card">
+        <h2>Elige tu contraseña nueva</h2>
+        <p style="color: var(--text-muted); margin-top: 0.4rem; font-size: 0.9rem;">
+          Este enlace es válido por 1 hora desde que lo solicitaste.
+        </p>
+
+        <form id="form-restablecer">
+          <label for="password-nueva">Contraseña nueva</label>
+          <input type="password" id="password-nueva" placeholder="••••••••" minlength="8" required />
+
+          <label for="password-confirmar">Confirmar contraseña</label>
+          <input type="password" id="password-confirmar" placeholder="••••••••" minlength="8" required />
+
+          <div class="form-msg" id="restablecer-msg"></div>
+
+          <button type="submit" class="btn btn-primary" style="width:100%; margin-top: 1.3rem;" id="btn-restablecer">
+            Guardar contraseña nueva
+          </button>
+        </form>
+
+        <div id="sin-token" class="hidden" style="margin-top: 1rem;">
+          <p style="color: var(--text-muted); font-size: 0.9rem;">
+            Este enlace no es válido. Solicita uno nuevo desde la pantalla de inicio de sesión.
+          </p>
+          <a href="index.html" class="btn btn-ghost" style="display:block; text-align:center; margin-top:0.8rem;">
+            Volver al inicio de sesión
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/bg-slideshow.js"></script>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const token = params.get("token");
+
+    const form = document.getElementById("form-restablecer");
+    const msg = document.getElementById("restablecer-msg");
+    const btn = document.getElementById("btn-restablecer");
+
+    if (!token) {
+      form.classList.add("hidden");
+      document.getElementById("sin-token").classList.remove("hidden");
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      msg.className = "form-msg";
+
+      const passwordNueva = document.getElementById("password-nueva").value;
+      const passwordConfirmar = document.getElementById("password-confirmar").value;
+
+      if (passwordNueva !== passwordConfirmar) {
+        msg.textContent = "Las contraseñas no coinciden.";
+        msg.className = "form-msg show error";
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "Guardando...";
+
+      try {
+        const data = await apiFetch(ENDPOINTS.restablecerPassword, {
+          method: "POST",
+          auth: false,
+          body: { token, password_nueva: passwordNueva },
+        });
+        msg.textContent = data.mensaje || "Contraseña actualizada. Ya puedes iniciar sesión.";
+        msg.className = "form-msg show ok";
+        form.querySelector("button[type=submit]").disabled = true;
+        setTimeout(() => { window.location.href = "index.html"; }, 2500);
+      } catch (err) {
+        msg.textContent = err.message;
+        msg.className = "form-msg show error";
+        btn.disabled = false;
+        btn.textContent = "Guardar contraseña nueva";
+      }
+    });
+  </script>
+</body>
+</html>

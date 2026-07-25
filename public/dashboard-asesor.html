@@ -10,6 +10,17 @@
   <div class="app-shell">
     <aside class="sidebar">
       <div class="brand">nevo<span style="color:var(--accent)">lux</span></div>
+
+      <div style="position:relative; margin: 0.8rem 0 1rem;">
+        <button id="btn-notificaciones" class="btn btn-ghost" style="width:100%; display:flex; align-items:center; justify-content:space-between; padding:0.6rem 0.9rem;">
+          <span>🔔 Notificaciones</span>
+          <span id="notif-badge" class="badge badge-block hidden" style="margin-left:0.5rem;">0</span>
+        </button>
+        <div id="notif-panel" class="card hidden" style="position:absolute; top:110%; left:0; width:280px; max-height:320px; overflow-y:auto; z-index:50;">
+          <div id="notif-lista"></div>
+        </div>
+      </div>
+
       <div class="nav-group">
         <div class="nav-item active" data-view="solicitudes">Solicitudes</div>
         <div class="nav-item" data-view="materias">Mis materias</div>
@@ -35,10 +46,11 @@
             <span class="eyebrow">Bandeja de entrada</span>
             <h1>Solicitudes de estudiantes</h1>
           </div>
+          <button class="btn btn-ghost" id="btn-toggle-archivadas-asesor" onclick="toggleArchivadasAsesor()">Ver archivadas</button>
         </div>
         <div class="card">
           <table id="tabla-solicitudes">
-            <thead><tr><th>Estudiante</th><th>Materia</th><th>Estado</th><th></th></tr></thead>
+            <thead><tr><th>Estudiante</th><th>Carrera</th><th>Cuatrimestre</th><th>Materia</th><th>Estado</th><th></th></tr></thead>
             <tbody></tbody>
           </table>
           <div class="empty-state hidden" id="solicitudes-empty">No tienes solicitudes por ahora.</div>
@@ -53,7 +65,48 @@
             <h1>Mi perfil</h1>
           </div>
         </div>
-        <div class="card" id="perfil-card"></div>
+        <div class="card" id="foto-perfil-card">
+          <div style="display:flex; align-items:center; gap:1.4rem; flex-wrap:wrap;">
+            <img id="perfil-foto-preview" src="" alt="Foto de perfil"
+                 style="width:96px; height:96px; border-radius:50%; object-fit:cover; border:2px solid var(--card-border); display:none;" />
+            <div id="perfil-foto-placeholder"
+                 style="width:96px; height:96px; border-radius:50%; background:rgba(255,255,255,0.12); border:2px solid var(--card-border); display:flex; align-items:center; justify-content:center; color:var(--text-muted); font-size:0.78rem; text-align:center;">
+              Sin foto
+            </div>
+            <div>
+              <label for="perfil-foto-input" style="margin:0;">Foto de perfil</label>
+              <input type="file" id="perfil-foto-input" accept="image/*" style="max-width:280px; padding:0.5rem 0.7rem;" />
+              <div class="form-msg" id="perfil-foto-msg" style="margin-top:0.6rem;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" id="perfil-card" style="margin-top:1.2rem;"></div>
+
+        <div class="card" style="margin-top:1.2rem;">
+          <h3>Mis datos</h3>
+          <p style="color:var(--text-muted); font-size:0.82rem; margin-top:0.3rem;">
+            Estos datos son de solo lectura. Si hay un error, repórtalo en "Quejas y sugerencias" para que el administrador lo corrija.
+          </p>
+          <div class="grid grid-2" style="margin-top:1rem;">
+            <div><span class="eyebrow">Nombre(s)</span><div id="perfil-nombre" style="margin-top:0.3rem;">—</div></div>
+            <div><span class="eyebrow">Apellido paterno</span><div id="perfil-ap" style="margin-top:0.3rem;">—</div></div>
+          </div>
+          <div class="grid grid-2" style="margin-top:1rem;">
+            <div><span class="eyebrow">Apellido materno</span><div id="perfil-am" style="margin-top:0.3rem;">—</div></div>
+            <div><span class="eyebrow">Fecha de nacimiento</span><div id="perfil-nacimiento" style="margin-top:0.3rem;">—</div></div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:1.2rem;">
+          <h3>Cambiar contraseña</h3>
+          <div class="grid grid-2">
+            <div><label for="perfil-pass-actual">Contraseña actual</label><input type="password" id="perfil-pass-actual" /></div>
+            <div><label for="perfil-pass-nueva">Contraseña nueva</label><input type="password" id="perfil-pass-nueva" minlength="8" /></div>
+          </div>
+          <button class="btn btn-primary" id="btn-cambiar-password" style="margin-top:1rem;">Cambiar contraseña</button>
+          <div class="form-msg" id="perfil-password-msg"></div>
+        </div>
 
         <div class="card" style="margin-top:1.2rem;" id="segunda-materia-card">
           <h3>Postular segunda materia</h3>
@@ -162,8 +215,17 @@
             <span class="eyebrow">Buzón directo al administrador</span>
             <h1>Quejas y sugerencias</h1>
           </div>
+          <button class="btn btn-ghost" id="btn-toggle-archivadas-quejas-asesor" onclick="toggleArchivadasQuejasAsesor()">Ver archivadas</button>
         </div>
         <div class="card">
+          <h3 style="margin-bottom:0.8rem;">Historial y respuestas</h3>
+          <table id="tabla-mis-quejas">
+            <thead><tr><th>Tipo</th><th>Mensaje</th><th>Estado</th><th>Respuesta del admin</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <div class="empty-state hidden" id="mis-quejas-empty">Todavía no has enviado ninguna queja o sugerencia.</div>
+        </div>
+        <div class="card" style="margin-top:1.2rem;">
           <label for="queja-tipo">Tipo</label>
           <select id="queja-tipo" style="max-width:220px;">
             <option value="queja">Queja</option>
@@ -179,6 +241,7 @@
   </div>
 
   <script src="js/api.js"></script>
+  <script src="js/notificaciones.js"></script>
   <script src="js/asesor.js"></script>
 </body>
 </html>

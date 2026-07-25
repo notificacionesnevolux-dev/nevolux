@@ -19,6 +19,10 @@ async function iniciarExamen(asesorId, materiaId) {
     throw new AppError('Ya estas aprobado para impartir esta materia.', 400);
   }
 
+  if (relacion.estatus === 'en_revision') {
+    throw new AppError('Ya presentaste y aprobaste el examen de esta materia. Esta pendiente de revision por el administrador.', 400);
+  }
+
   if (relacion.fecha_bloqueo_hasta && new Date(relacion.fecha_bloqueo_hasta) > new Date()) {
     throw new AppError(`Reprobaste este examen. Podras volver a presentarlo hasta el ${relacion.fecha_bloqueo_hasta}.`, 403);
   }
@@ -75,8 +79,10 @@ async function responderExamen(asesorId, datos) {
   const relacion = await asesorMateriaModel.buscar(asesorId, datos.materia_id);
 
   if (resultado === 'aprobado') {
-    await asesorMateriaModel.actualizarEstatus(relacion.id, 'aprobado', null);
-    await asesorModel.actualizarEstatusGeneral(asesorId, 'aprobado');
+    // El asesor aprobó el examen, pero la habilitación final para impartir
+    // esta materia queda en manos del administrador (panel Asesores -> Ver
+    // examen -> Aprobar/Rechazar). Por eso aquí NO se marca 'aprobado'.
+    await asesorMateriaModel.actualizarEstatus(relacion.id, 'en_revision', null);
     await mailService.notificarResultadoExamen(asesorId, datos.materia_id, 'aprobado');
   } else {
     const fechaBloqueo = new Date(Date.now() + CUATRO_MESES_MS).toISOString().slice(0, 10);
@@ -103,4 +109,9 @@ async function postularSegundaMateria(asesorId, materiaId) {
   return { asesorId, materiaId, estatus: 'pendiente' };
 }
 
-module.exports = { iniciarExamen, responderExamen, postularSegundaMateria };
+// El asesor consulta su propio historial de intentos (puntaje, resultado, fecha)
+async function listarMisIntentos(asesorId) {
+  return intentoModel.listarPorAsesor(asesorId);
+}
+
+module.exports = { iniciarExamen, responderExamen, postularSegundaMateria, listarMisIntentos };

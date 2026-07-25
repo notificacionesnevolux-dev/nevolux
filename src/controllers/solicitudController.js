@@ -49,4 +49,64 @@ async function cancelar(req, res, next) {
   } catch (err) { next(err); }
 }
 
-module.exports = { crear, misSolicitudesEstudiante, misSolicitudesAsesor, responder, cancelar };
+async function archivarAsesor(req, res, next) {
+  try {
+    const asesor = await asesorService.obtenerPerfil(req.usuario.id);
+    await solicitudService.archivarParaAsesor(asesor.id, req.params.id);
+    res.json({ ok: true, mensaje: 'Solicitud archivada.' });
+  } catch (err) { next(err); }
+}
+
+async function archivarEstudiante(req, res, next) {
+  try {
+    const estudiante = await estudianteService.obtenerPerfil(req.usuario.id);
+    await solicitudService.archivarParaEstudiante(estudiante.id, req.params.id);
+    res.json({ ok: true, mensaje: 'Solicitud archivada.' });
+  } catch (err) { next(err); }
+}
+
+async function desarchivarAsesor(req, res, next) {
+  try {
+    const asesor = await asesorService.obtenerPerfil(req.usuario.id);
+    await solicitudService.desarchivarParaAsesor(asesor.id, req.params.id);
+    res.json({ ok: true, mensaje: 'Solicitud desarchivada.' });
+  } catch (err) { next(err); }
+}
+
+async function desarchivarEstudiante(req, res, next) {
+  try {
+    const estudiante = await estudianteService.obtenerPerfil(req.usuario.id);
+    await solicitudService.desarchivarParaEstudiante(estudiante.id, req.params.id);
+    res.json({ ok: true, mensaje: 'Solicitud desarchivada.' });
+  } catch (err) { next(err); }
+}
+
+async function misSolicitudesArchivadasEstudiante(req, res, next) {
+  try {
+    const estudiante = await estudianteService.obtenerPerfil(req.usuario.id);
+    const data = await solicitudService.listarArchivadasPorEstudiante(estudiante.id);
+    res.json({ ok: true, data });
+  } catch (err) { next(err); }
+}
+
+async function misSolicitudesArchivadasAsesor(req, res, next) {
+  try {
+    const asesor = await asesorService.obtenerPerfil(req.usuario.id);
+    const data = await solicitudService.listarArchivadasPorAsesor(asesor.id);
+    res.json({ ok: true, data });
+  } catch (err) { next(err); }
+}
+
+module.exports = {
+  crear,
+  misSolicitudesEstudiante,
+  misSolicitudesAsesor,
+  responder,
+  cancelar,
+  archivarAsesor,
+  archivarEstudiante,
+  desarchivarAsesor,
+  desarchivarEstudiante,
+  misSolicitudesArchivadasEstudiante,
+  misSolicitudesArchivadasAsesor,
+};

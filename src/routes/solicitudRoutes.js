@@ -104,4 +104,90 @@ router.put('/:id/responder', verificarAsesor, controller.responder);
  *       200: { description: OK }
  */
 router.put('/:id/cancelar', controller.cancelar);
+/**
+ * @swagger
+ * /api/solicitudes/{id}/archivar-asesor:
+ *   put:
+ *     summary: Archivar una solicitud en la bandeja del asesor (no la elimina, solo la oculta)
+ *     tags: [Solicitudes]
+ *     security: [{ bearerAuth: [] }]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: integer }
+ *     responses:
+ *       200: { description: OK }
+ */
+router.put('/:id/archivar-asesor', verificarAsesor, controller.archivarAsesor);
+/**
+ * @swagger
+ * /api/solicitudes/{id}/archivar-estudiante:
+ *   put:
+ *     summary: Archivar una solicitud en el historial del estudiante (no la elimina, solo la oculta)
+ *     tags: [Solicitudes]
+ *     security: [{ bearerAuth: [] }]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: integer }
+ *     responses:
+ *       200: { description: OK }
+ */
+router.put('/:id/archivar-estudiante', verificarEstudiante, controller.archivarEstudiante);
+/**
+ * @swagger
+ * /api/solicitudes/{id}/desarchivar-asesor:
+ *   put:
+ *     summary: Regresar una solicitud archivada a la bandeja principal del asesor
+ *     tags: [Solicitudes]
+ *     security: [{ bearerAuth: [] }]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: integer }
+ *     responses:
+ *       200: { description: OK }
+ */
+router.put('/:id/desarchivar-asesor', verificarAsesor, controller.desarchivarAsesor);
+/**
+ * @swagger
+ * /api/solicitudes/{id}/desarchivar-estudiante:
+ *   put:
+ *     summary: Regresar una solicitud archivada al historial principal del estudiante
+ *     tags: [Solicitudes]
+ *     security: [{ bearerAuth: [] }]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: integer }
+ *     responses:
+ *       200: { description: OK }
+ */
+router.put('/:id/desarchivar-estudiante', verificarEstudiante, controller.desarchivarEstudiante);
+/**
+ * @swagger
+ * /api/solicitudes/estudiante/archivadas:
+ *   get:
+ *     summary: Listar mis solicitudes archivadas (estudiante)
+ *     tags: [Solicitudes]
+ *     security: [{ bearerAuth: [] }]
+ *     responses:
+ *       200: { description: OK }
+ */
+router.get('/estudiante/archivadas', verificarEstudiante, controller.misSolicitudesArchivadasEstudiante);
+/**
+ * @swagger
+ * /api/solicitudes/asesor/archivadas:
+ *   get:
+ *     summary: Listar mis solicitudes archivadas (asesor)
+ *     tags: [Solicitudes]
+ *     security: [{ bearerAuth: [] }]
+ *     responses:
+ *       200: { description: OK }
+ */
+router.get('/asesor/archivadas', verificarAsesor, controller.misSolicitudesArchivadasAsesor);
 module.exports = router;

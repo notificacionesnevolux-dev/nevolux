@@ -9,8 +9,37 @@ async function crearQueja(usuarioId, tipo, mensaje) {
   return quejaModel.crear(usuarioId, tipo, mensaje);
 }
 
-async function listarTodas() {
-  return quejaModel.listarTodas();
+async function listarTodas(incluirArchivadas) {
+  return quejaModel.listarTodas(incluirArchivadas);
+}
+
+async function archivar(id, archivado) {
+  const queja = await quejaModel.buscarPorId(id);
+  if (!queja) throw new AppError('Queja o sugerencia no encontrada.', 404);
+  await quejaModel.archivar(id, archivado);
+}
+
+async function listarPorUsuario(usuarioId, incluirArchivadas = false) {
+  return quejaModel.listarPorUsuario(usuarioId, incluirArchivadas);
+}
+
+async function archivarPropia(usuarioId, id) {
+  const queja = await quejaModel.buscarPorId(id);
+  if (!queja || queja.usuario_id !== usuarioId) {
+    throw new AppError('Queja o sugerencia no encontrada.', 404);
+  }
+  if (queja.estatus !== 'atendida') {
+    throw new AppError('Solo puedes archivar quejas o sugerencias ya atendidas.', 400);
+  }
+  await quejaModel.archivarParaUsuario(id);
+}
+
+async function desarchivarPropia(usuarioId, id) {
+  const queja = await quejaModel.buscarPorId(id);
+  if (!queja || queja.usuario_id !== usuarioId) {
+    throw new AppError('Queja o sugerencia no encontrada.', 404);
+  }
+  await quejaModel.desarchivarParaUsuario(id);
 }
 
 async function responder(id, respuesta) {
@@ -19,4 +48,4 @@ async function responder(id, respuesta) {
   await quejaModel.responder(id, respuesta);
 }
 
-module.exports = { crearQueja, listarTodas, responder };
+module.exports = { crearQueja, listarTodas, listarPorUsuario, responder, archivar, archivarPropia, desarchivarPropia };

@@ -18,7 +18,7 @@ async function actualizarPerfil(usuarioId, campos) {
   const usuarioCampos = {};
   const asesorCampos = {};
 
-  ['nombre', 'apellido_paterno', 'apellido_materno', 'foto_perfil'].forEach((c) => {
+  ['nombre', 'apellido_paterno', 'apellido_materno', 'foto_perfil', 'fecha_nacimiento'].forEach((c) => {
     if (campos[c] !== undefined) usuarioCampos[c] = campos[c];
   });
   ['cuatrimestre', 'curriculum'].forEach((c) => {

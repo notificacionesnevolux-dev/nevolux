@@ -10,7 +10,7 @@ async function enviar(destinatario, asunto, texto) {
       from: process.env.MAIL_USER,
       to: destinatario,
       subject: asunto,
-      text
+      text: texto
     });
   } catch (err) {
     // No tumbamos el flujo de la app si falla el correo, solo se registra
@@ -46,4 +46,30 @@ async function notificarSolicitudAceptada(estudianteCorreo, asesorNombre, materi
   );
 }
 
-module.exports = { enviar, notificarResultadoExamen, notificarSolicitudAceptada };
+async function notificarSolicitudRechazada(estudianteCorreo, materiaNombre) {
+  await enviar(
+    estudianteCorreo,
+    'NEVOLUX - Solicitud rechazada',
+    `Tu solicitud de asesoria de ${materiaNombre} fue rechazada. Puedes buscar otro asesor disponible para esa materia.`
+  );
+}
+
+async function notificarNuevaSolicitud(asesorCorreo, estudianteNombre, materiaNombre) {
+  await enviar(
+    asesorCorreo,
+    'NEVOLUX - Nueva solicitud de asesoria',
+    `${estudianteNombre} solicito una asesoria de ${materiaNombre}. Entra a tu panel para aceptarla o rechazarla.`
+  );
+}
+
+async function enviarRecuperacionPassword(correo, nombre, link) {
+  await enviar(
+    correo,
+    'NEVOLUX - Recupera tu contraseña',
+    `Hola ${nombre}, recibimos una solicitud para restablecer tu contraseña. ` +
+    `Entra a este enlace para elegir una nueva (valido por 1 hora): ${link}\n\n` +
+    `Si tu no solicitaste esto, puedes ignorar este correo, tu contraseña seguira igual.`
+  );
+}
+
+module.exports = { enviar, notificarResultadoExamen, notificarSolicitudAceptada, notificarSolicitudRechazada, notificarNuevaSolicitud, enviarRecuperacionPassword };

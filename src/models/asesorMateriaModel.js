@@ -17,6 +17,11 @@ async function contarMateriasActivas(asesorId) {
   return rows[0].total;
 }
 
+async function buscarPorId(id) {
+  const [rows] = await pool.query('SELECT * FROM asesor_materia WHERE id = ?', [id]);
+  return rows[0] || null;
+}
+
 async function buscar(asesorId, materiaId) {
   const [rows] = await pool.query('SELECT * FROM asesor_materia WHERE asesor_id = ? AND materia_id = ?', [asesorId, materiaId]);
   return rows[0] || null;
@@ -35,4 +40,4 @@ async function listarPorAsesor(asesorId) {
   return rows;
 }
 
-module.exports = { crear, contarMateriasActivas, buscar, actualizarEstatus, listarPorAsesor };
+module.exports = { crear, contarMateriasActivas, buscar, buscarPorId, actualizarEstatus, listarPorAsesor };

@@ -9,38 +9,57 @@ document.querySelectorAll(".nav-item").forEach((item) => {
     item.classList.add("active");
     views.forEach((v) => document.getElementById(`view-${v}`).classList.add("hidden"));
     document.getElementById(`view-${item.dataset.view}`).classList.remove("hidden");
-    if (item.dataset.view === "materias") cargarPerfil();
+    if (item.dataset.view === "solicitudes") cargarSolicitudes();
+    if (item.dataset.view === "materias") { cargarPerfil(); cargarFotoPerfilAsesor(); cargarDatosPersonalesAsesor(); }
     if (item.dataset.view === "horarios") cargarHorarios();
     if (item.dataset.view === "examen") cargarMateriasExamen();
     if (item.dataset.view === "chat") cargarConversaciones();
+    if (item.dataset.view === "quejas") cargarMisQuejas();
   });
 });
 
 // ---------- solicitudes recibidas ----------
+let mostrandoArchivadasAsesor = false;
+
 async function cargarSolicitudes() {
   const tbody = document.querySelector("#tabla-solicitudes tbody");
   const empty = document.getElementById("solicitudes-empty");
+  const btnToggle = document.getElementById("btn-toggle-archivadas-asesor");
   try {
-    const solicitudes = await apiFetch(ENDPOINTS.misSolicitudesAsesor);
+    const endpoint = mostrandoArchivadasAsesor ? ENDPOINTS.misSolicitudesArchivadasAsesor : ENDPOINTS.misSolicitudesAsesor;
+    const solicitudes = await apiFetch(endpoint);
     const lista = Array.isArray(solicitudes) ? solicitudes : solicitudes.solicitudes || [];
     tbody.innerHTML = "";
+    if (btnToggle) {
+      btnToggle.textContent = mostrandoArchivadasAsesor ? "Ver solicitudes activas" : "Ver archivadas";
+    }
     if (lista.length === 0) {
+      empty.textContent = mostrandoArchivadasAsesor ? "No tienes solicitudes archivadas." : "No tienes solicitudes por ahora.";
       empty.classList.remove("hidden");
       return;
     }
     empty.classList.add("hidden");
     lista.forEach((s) => {
       const estado = s.estado ?? (s.aceptar === true ? "aceptada" : s.aceptar === false ? "rechazada" : "pendiente");
-      const badgeClass = estado === "aceptada" ? "badge-ok" : estado === "rechazada" || estado === "cancelada" ? "badge-block" : "badge-pending";
+      const badgeClass = estado === "aceptada" ? "badge-ok"
+        : estado === "finalizada" ? "badge-pending"
+        : estado === "rechazada" || estado === "cancelada" ? "badge-block"
+        : "badge-pending";
       const tr = document.createElement("tr");
-      const acciones =
-        estado === "pendiente"
+      const esTerminal = estado === "finalizada" || estado === "rechazada" || estado === "cancelada";
+      const acciones = mostrandoArchivadasAsesor
+        ? `<button class="btn btn-ghost" style="padding:0.35rem 0.8rem; font-size:0.8rem;" onclick="desarchivarSolicitud(${s.id})">Desarchivar</button>`
+        : estado === "pendiente"
           ? `<button class="btn btn-primary" style="padding:0.35rem 0.8rem; font-size:0.8rem;" onclick="responder(${s.id}, true)">Aceptar</button>
              <button class="btn btn-danger" style="padding:0.35rem 0.8rem; font-size:0.8rem; margin-left:0.4rem;" onclick="responder(${s.id}, false)">Rechazar</button>`
           : estado === "aceptada"
           ? `<button class="btn btn-ghost" style="padding:0.35rem 0.8rem; font-size:0.8rem;" onclick="cancelarSolicitud(${s.id})">Cancelar</button>`
+          : esTerminal
+          ? `<button class="btn btn-ghost" style="padding:0.35rem 0.8rem; font-size:0.8rem;" onclick="archivarSolicitud(${s.id})">Archivar</button>`
           : "";
       tr.innerHTML = `<td>${s.estudiante?.nombre ?? "—"}</td>
+        <td>${s.estudiante?.carrera ?? "—"}</td>
+        <td>${s.estudiante?.cuatrimestre ?? "—"}</td>
         <td>${s.materia?.nombre ?? s.materia_id ?? "—"}</td>
         <td><span class="badge ${badgeClass}">${estado}</span></td>
         <td>${acciones}</td>`;
@@ -50,6 +69,11 @@ async function cargarSolicitudes() {
     empty.textContent = err.message;
     empty.classList.remove("hidden");
   }
+}
+
+function toggleArchivadasAsesor() {
+  mostrandoArchivadasAsesor = !mostrandoArchivadasAsesor;
+  cargarSolicitudes();
 }
 
 async function responder(solicitudId, aceptar) {
@@ -71,13 +95,87 @@ async function cancelarSolicitud(id) {
   }
 }
 
+async function archivarSolicitud(id) {
+  if (!confirm("¿Archivar esta solicitud? Dejará de verse en tu bandeja, pero no se borra.")) return;
+  try {
+    await apiFetch(ENDPOINTS.archivarSolicitudAsesor(id), { method: "PUT" });
+    cargarSolicitudes();
+  } catch (err) {
+    alert(err.message);
+
+  }
+}
+
+async function desarchivarSolicitud(id) {
+  try {
+    await apiFetch(ENDPOINTS.desarchivarSolicitudAsesor(id), { method: "PUT" });
+    cargarSolicitudes();
+  } catch (err) {
+    alert(err.message);
+  }
+}
+
 // ---------- mi perfil / materias ----------
+
+// ---------- foto de perfil ----------
+async function cargarFotoPerfilAsesor() {
+  const preview = document.getElementById("perfil-foto-preview");
+  const placeholder = document.getElementById("perfil-foto-placeholder");
+  try {
+    const perfil = await apiFetch(ENDPOINTS.perfilAsesor);
+    if (perfil && perfil.foto_perfil) {
+      preview.src = resolverUrlArchivo(perfil.foto_perfil);
+      preview.style.display = "block";
+      placeholder.style.display = "none";
+    } else {
+      preview.style.display = "none";
+      placeholder.style.display = "flex";
+    }
+  } catch (err) {
+    console.warn(err.message);
+  }
+}
+
+document.getElementById("perfil-foto-input").addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const msg = document.getElementById("perfil-foto-msg");
+  msg.className = "form-msg";
+  try {
+    const perfil = await apiUpload(ENDPOINTS.fotoAsesor, file, "foto");
+    msg.textContent = "Foto actualizada.";
+    msg.className = "form-msg show ok";
+    if (perfil && perfil.foto_perfil) {
+      const preview = document.getElementById("perfil-foto-preview");
+      const placeholder = document.getElementById("perfil-foto-placeholder");
+      preview.src = `${resolverUrlArchivo(perfil.foto_perfil)}?t=${Date.now()}`;
+      preview.style.display = "block";
+      placeholder.style.display = "none";
+    }
+  } catch (err) {
+    msg.textContent = err.message;
+    msg.className = "form-msg show error";
+  } finally {
+    e.target.value = "";
+  }
+});
 async function cargarPerfil() {
   const cont = document.getElementById("perfil-card");
   const segundaCard = document.getElementById("segunda-materia-card");
   try {
-    const perfil = await apiFetch(ENDPOINTS.perfilAsesor);
+    const [perfil, intentos] = await Promise.all([
+      apiFetch(ENDPOINTS.perfilAsesor),
+      apiFetch(ENDPOINTS.misIntentosExamen).catch(() => []),
+    ]);
     const materias = perfil.materias || [];
+    const listaIntentos = Array.isArray(intentos) ? intentos : intentos.data || [];
+
+    // El historial viene ordenado del más reciente al más antiguo, así que el
+    // primer intento que encontremos por materia ya es el último presentado.
+    function ultimoIntentoDe(materiaId) {
+      return listaIntentos.find((i) => i.materia_id === materiaId);
+    }
+
     cont.innerHTML = `
       <span class="eyebrow">Currículum</span>
       <p style="margin-top:0.4rem;">${perfil.curriculum ?? "—"}</p>
@@ -85,7 +183,15 @@ async function cargarPerfil() {
       ${
         materias.length
           ? `<ul style="margin-top:0.4rem;">${materias
-              .map((m) => `<li>${m.nombre ?? m} ${m.aprobado === false ? '<span class="badge badge-pending">en revisión</span>' : ""}</li>`)
+              .map((m) => {
+                const nombre = m.materia_nombre ?? m.nombre ?? m;
+                const enRevision = m.estatus ? m.estatus !== "aprobado" : m.aprobado === false;
+                const intento = ultimoIntentoDe(m.materia_id);
+                const puntajeHtml = intento
+                  ? ` <span style="color:var(--text-muted); font-size:0.85rem;">— último examen: ${intento.puntaje}% (${intento.resultado})</span>`
+                  : "";
+                return `<li>${nombre} ${enRevision ? '<span class="badge badge-pending">en revisión</span>' : ""}${puntajeHtml}</li>`;
+              })
               .join("")}</ul>`
           : `<p style="color:var(--text-muted); margin-top:0.4rem;">Aún no tienes materias asignadas.</p>`
       }`;
@@ -116,6 +222,48 @@ document.getElementById("btn-segunda-materia").addEventListener("click", async (
     msg.textContent = "Postulación enviada. El administrador la revisará.";
     msg.className = "form-msg show ok";
     cargarPerfil();
+  } catch (err) {
+    msg.textContent = err.message;
+    msg.className = "form-msg show error";
+  }
+});
+
+// ---------- mis datos / contraseña ----------
+async function cargarDatosPersonalesAsesor() {
+  try {
+    const perfil = await apiFetch(ENDPOINTS.perfilAsesor);
+    document.getElementById("perfil-nombre").textContent = perfil.nombre || "—";
+    document.getElementById("perfil-ap").textContent = perfil.apellido_paterno || "—";
+    document.getElementById("perfil-am").textContent = perfil.apellido_materno || "—";
+    if (perfil.fecha_nacimiento) {
+      const fecha = new Date(String(perfil.fecha_nacimiento).slice(0, 10) + "T00:00:00");
+      document.getElementById("perfil-nacimiento").textContent = fecha.toLocaleDateString("es-MX", {
+        day: "2-digit", month: "2-digit", year: "numeric",
+      });
+    } else {
+      document.getElementById("perfil-nacimiento").textContent = "—";
+    }
+  } catch (err) {
+    console.warn(err.message);
+  }
+}
+
+document.getElementById("btn-cambiar-password").addEventListener("click", async () => {
+  const msg = document.getElementById("perfil-password-msg");
+  msg.className = "form-msg";
+  const password_actual = document.getElementById("perfil-pass-actual").value;
+  const password_nueva = document.getElementById("perfil-pass-nueva").value;
+  if (!password_actual || !password_nueva) {
+    msg.textContent = "Completa ambos campos.";
+    msg.className = "form-msg show error";
+    return;
+  }
+  try {
+    await apiFetch(ENDPOINTS.passwordAsesor, { method: "PUT", body: { password_actual, password_nueva } });
+    msg.textContent = "Contraseña actualizada.";
+    msg.className = "form-msg show ok";
+    document.getElementById("perfil-pass-actual").value = "";
+    document.getElementById("perfil-pass-nueva").value = "";
   } catch (err) {
     msg.textContent = err.message;
     msg.className = "form-msg show error";
@@ -193,7 +341,9 @@ async function cargarMateriasExamen() {
       select.innerHTML = `<option value="">Aún no tienes materias postuladas</option>`;
       return;
     }
-    select.innerHTML = materias.map((m) => `<option value="${m.id ?? m.materia_id}">${m.nombre ?? m}</option>`).join("");
+    select.innerHTML = materias
+      .map((m) => `<option value="${m.materia_id ?? m.id}">${m.materia_nombre ?? m.nombre}</option>`)
+      .join("");
   } catch (err) {
     select.innerHTML = `<option>${err.message}</option>`;
   }
@@ -223,23 +373,30 @@ const LETRAS = ["A", "B", "C", "D", "E", "F"];
 function renderPreguntas(preguntas) {
   const cont = document.getElementById("examen-preguntas");
   cont.innerHTML = preguntas
-    .map(
-      (p, i) => `
+    .map((p, i) => {
+      // El backend puede mandar las opciones como campos planos
+      // (opcion_a, opcion_b, opcion_c, opcion_d) o como un array p.opciones.
+      const opciones = Array.isArray(p.opciones) && p.opciones.length
+        ? p.opciones
+        : ["opcion_a", "opcion_b", "opcion_c", "opcion_d"].filter((k) => p[k] !== undefined).map((k) => p[k]);
+      const enunciado = p.texto ?? p.enunciado ?? p.pregunta;
+
+      return `
       <div class="question-block">
-        <strong>${i + 1}. ${p.enunciado ?? p.pregunta}</strong>
+        <strong>${i + 1}. ${enunciado}</strong>
         <div style="margin-top:0.6rem;">
-          ${(p.opciones || [])
+          ${opciones
             .map(
               (op, j) => `
             <label class="option-row">
               <input type="radio" name="pregunta-${p.id ?? p.pregunta_id}" value="${LETRAS[j]}" required />
-              ${LETRAS[j]}. ${op.texto ?? op}
+              ${LETRAS[j]}. ${(op && op.texto) ?? op}
             </label>`
             )
             .join("")}
         </div>
-      </div>`
-    )
+      </div>`;
+    })
     .join("");
 }
 
@@ -381,6 +538,71 @@ document.getElementById("btn-finalizar-asesoria").addEventListener("click", asyn
 });
 
 // ---------- quejas y sugerencias ----------
+let mostrandoArchivadasQuejasAsesor = false;
+
+async function cargarMisQuejas() {
+  const tbody = document.querySelector("#tabla-mis-quejas tbody");
+  const empty = document.getElementById("mis-quejas-empty");
+  const btnToggle = document.getElementById("btn-toggle-archivadas-quejas-asesor");
+  try {
+    const quejas = await apiFetch(`${ENDPOINTS.misQuejas}?archivadas=${mostrandoArchivadasQuejasAsesor}`);
+    const lista = Array.isArray(quejas) ? quejas : quejas.quejas || [];
+    tbody.innerHTML = "";
+    if (btnToggle) {
+      btnToggle.textContent = mostrandoArchivadasQuejasAsesor ? "Ver activas" : "Ver archivadas";
+    }
+    if (lista.length === 0) {
+      empty.textContent = mostrandoArchivadasQuejasAsesor
+        ? "No tienes quejas o sugerencias archivadas."
+        : "Todavía no has enviado ninguna queja o sugerencia.";
+      empty.classList.remove("hidden");
+      return;
+    }
+    empty.classList.add("hidden");
+    lista.forEach((q) => {
+      const badgeClass = q.estatus === "atendida" ? "badge-ok" : "badge-pending";
+      const tr = document.createElement("tr");
+      const accion = mostrandoArchivadasQuejasAsesor
+        ? `<button class="btn btn-ghost" style="padding:0.35rem 0.8rem; font-size:0.78rem;" onclick="desarchivarQuejaPropia(${q.id})">Desarchivar</button>`
+        : q.estatus === "atendida"
+          ? `<button class="btn btn-ghost" style="padding:0.35rem 0.8rem; font-size:0.78rem;" onclick="archivarQuejaPropia(${q.id})">Archivar</button>`
+          : "";
+      tr.innerHTML = `<td>${q.tipo === "sugerencia" ? "Sugerencia" : "Queja"}</td>
+        <td>${q.mensaje}</td>
+        <td><span class="badge ${badgeClass}">${q.estatus}</span></td>
+        <td>${q.respuesta_admin ? q.respuesta_admin : "<span style='color:var(--text-muted)'>Sin respuesta todavía</span>"}</td>
+        <td>${accion}</td>`;
+      tbody.appendChild(tr);
+    });
+  } catch (err) {
+    empty.textContent = err.message;
+    empty.classList.remove("hidden");
+  }
+}
+
+function toggleArchivadasQuejasAsesor() {
+  mostrandoArchivadasQuejasAsesor = !mostrandoArchivadasQuejasAsesor;
+  cargarMisQuejas();
+}
+
+async function archivarQuejaPropia(id) {
+  try {
+    await apiFetch(ENDPOINTS.archivarQuejaPropia(id), { method: "PUT" });
+    cargarMisQuejas();
+  } catch (err) {
+    alert(err.message);
+  }
+}
+
+async function desarchivarQuejaPropia(id) {
+  try {
+    await apiFetch(ENDPOINTS.desarchivarQuejaPropia(id), { method: "PUT" });
+    cargarMisQuejas();
+  } catch (err) {
+    alert(err.message);
+  }
+}
+
 document.getElementById("btn-enviar-queja").addEventListener("click", async () => {
   const msg = document.getElementById("queja-msg");
   const mensaje = document.getElementById("queja-mensaje").value.trim();
@@ -393,6 +615,7 @@ document.getElementById("btn-enviar-queja").addEventListener("click", async () =
     msg.textContent = "Enviado. El administrador lo revisará pronto.";
     msg.className = "form-msg show ok";
     document.getElementById("queja-mensaje").value = "";
+    cargarMisQuejas();
   } catch (err) {
     msg.textContent = err.message;
     msg.className = "form-msg show error";

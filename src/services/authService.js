@@ -2,8 +2,10 @@
 // Toda la logica de negocio de registro y login vive aqui. Los controllers solo llaman esto.
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const crypto = require('crypto');
 const pool = require('../config/db');
 const AppError = require('../utils/AppError');
+const mailService = require('./mailService');
 
 const usuarioModel = require('../models/usuarioModel');
 const estudianteModel = require('../models/estudianteModel');
@@ -96,4 +98,34 @@ async function login(correo, password) {
   };
 }
 
-module.exports = { registrarEstudiante, registrarAsesor, login };
+module.exports = { registrarEstudiante, registrarAsesor, login, solicitarRecuperacion, restablecerConToken };
+
+function hashToken(token) {
+  return crypto.createHash('sha256').update(token).digest('hex');
+}
+
+async function solicitarRecuperacion(correo, origen) {
+  const usuario = await usuarioModel.buscarPorCorreo(correo);
+  // Por seguridad, si el correo no existe simplemente no hacemos nada,
+  // pero el controller siempre responde el mismo mensaje genérico.
+  if (!usuario) return;
+
+  const tokenCrudo = crypto.randomBytes(32).toString('hex');
+  const tokenHash = hashToken(tokenCrudo);
+  const expira = new Date(Date.now() + 60 * 60 * 1000); // 1 hora
+
+  await usuarioModel.guardarTokenReset(usuario.id, tokenHash, expira);
+
+  const link = `${origen}/restablecer.html?token=${tokenCrudo}`;
+  await mailService.enviarRecuperacionPassword(usuario.correo, usuario.nombre, link);
+}
+
+async function restablecerConToken(tokenCrudo, passwordNueva) {
+  const tokenHash = hashToken(tokenCrudo);
+  const usuario = await usuarioModel.buscarPorTokenReset(tokenHash);
+  if (!usuario) throw new AppError('El enlace no es valido o ya expiro. Solicita uno nuevo.', 400);
+
+  const hash = await bcrypt.hash(passwordNueva, 10);
+  await usuarioModel.actualizarPassword(usuario.id, hash);
+  await usuarioModel.limpiarTokenReset(usuario.id);
+}

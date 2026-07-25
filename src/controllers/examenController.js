@@ -21,4 +21,12 @@ async function responder(req, res, next) {
   } catch (err) { next(err); }
 }
 
-module.exports = { iniciar, responder };
+async function misIntentos(req, res, next) {
+  try {
+    const perfil = await asesorService.obtenerPerfil(req.usuario.id);
+    const data = await examenService.listarMisIntentos(perfil.id);
+    res.json({ ok: true, data });
+  } catch (err) { next(err); }
+}
+
+module.exports = { iniciar, responder, misIntentos };

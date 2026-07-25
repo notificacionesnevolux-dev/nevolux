@@ -2,11 +2,13 @@
 const pool = require('../config/db');
 
 async function crear(datos) {
+  const fechaInicioMysql = new Date(datos.fecha_inicio).toISOString().slice(0, 19).replace('T', ' ');
+
   const [res] = await pool.query(
     `INSERT INTO intentos_examen (asesor_id, examen_id, materia_id, respuestas, puntaje, resultado, fecha_inicio)
      VALUES (?, ?, ?, ?, ?, ?, ?)`,
     [datos.asesor_id, datos.examen_id, datos.materia_id, JSON.stringify(datos.respuestas),
-     datos.puntaje, datos.resultado, datos.fecha_inicio]
+     datos.puntaje, datos.resultado, fechaInicioMysql]
   );
   return res.insertId;
 }

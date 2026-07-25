@@ -36,4 +36,18 @@ async function revisarSolicitudAsesor(req, res, next) {
   } catch (err) { next(err); }
 }
 
-module.exports = { listarEstudiantes, listarAsesores, eliminarCuenta, restablecerPassword, revisarSolicitudAsesor };
+async function detalleIntentoAsesor(req, res, next) {
+  try {
+    const data = await adminService.obtenerDetalleIntento(req.params.asesorMateriaId);
+    res.json({ ok: true, data });
+  } catch (err) { next(err); }
+}
+
+module.exports = {
+  listarEstudiantes,
+  listarAsesores,
+  eliminarCuenta,
+  restablecerPassword,
+  revisarSolicitudAsesor,
+  detalleIntentoAsesor,
+};

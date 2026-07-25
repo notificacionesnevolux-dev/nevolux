@@ -11,9 +11,18 @@ async function crear(cn, usuarioId, datos) {
 
 async function buscarPorUsuarioId(usuarioId) {
   const [rows] = await pool.query(
-    `SELECT e.*, u.nombre, u.apellido_paterno, u.apellido_materno, u.correo, u.foto_perfil
+    `SELECT e.*, u.nombre, u.apellido_paterno, u.apellido_materno, u.correo, u.foto_perfil, u.fecha_nacimiento, u.creado_en
      FROM estudiantes e JOIN usuarios u ON u.id = e.usuario_id WHERE e.usuario_id = ?`,
     [usuarioId]
+  );
+  return rows[0] || null;
+}
+
+async function buscarPorId(id) {
+  const [rows] = await pool.query(
+    `SELECT e.*, u.nombre, u.apellido_paterno, u.apellido_materno, u.correo, u.foto_perfil, u.fecha_nacimiento, u.creado_en
+     FROM estudiantes e JOIN usuarios u ON u.id = e.usuario_id WHERE e.id = ?`,
+    [id]
   );
   return rows[0] || null;
 }
@@ -31,4 +40,4 @@ async function actualizar(id, campos) {
   await pool.query(`UPDATE estudiantes SET ${set} WHERE id = ?`, [...valores, id]);
 }
 
-module.exports = { crear, buscarPorUsuarioId, buscarPorMatricula, actualizar };
+module.exports = { crear, buscarPorUsuarioId, buscarPorId, buscarPorMatricula, actualizar };

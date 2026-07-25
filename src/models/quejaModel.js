@@ -9,13 +9,63 @@ async function crear(usuarioId, tipo, mensaje) {
   return res.insertId;
 }
 
-async function listarTodas() {
+function mapQuejaConUsuario(r) {
+  return {
+    id: r.id,
+    usuario_id: r.usuario_id,
+    tipo: r.tipo,
+    mensaje: r.mensaje,
+    estatus: r.estatus,
+    respuesta_admin: r.respuesta_admin,
+    creado_en: r.creado_en,
+    // Datos planos (compatibilidad con codigo existente que use queja.nombre, etc.)
+    nombre: r.nombre,
+    apellido_paterno: r.apellido_paterno,
+    correo: r.correo,
+    rol: r.rol,
+    // Datos anidados (para frontend que use queja.usuario.nombre)
+    usuario: {
+      nombre: r.nombre,
+      apellido_paterno: r.apellido_paterno,
+      correo: r.correo,
+      rol: r.rol
+    }
+  };
+}
+
+async function listarTodas(incluirArchivadas = false) {
+  const filtro = incluirArchivadas ? '' : 'WHERE q.archivado = 0';
   const [rows] = await pool.query(
     `SELECT q.*, u.nombre, u.apellido_paterno, u.correo, u.rol
      FROM quejas_sugerencias q JOIN usuarios u ON u.id = q.usuario_id
+     ${filtro}
      ORDER BY q.creado_en DESC`
   );
-  return rows;
+  return rows.map(mapQuejaConUsuario);
+}
+
+async function archivar(id, archivado) {
+  await pool.query('UPDATE quejas_sugerencias SET archivado = ? WHERE id = ?', [archivado ? 1 : 0, id]);
+}
+
+async function listarPorUsuario(usuarioId, incluirArchivadas = false) {
+  const filtroArchivado = incluirArchivadas ? '' : 'AND q.archivado_usuario = 0';
+  const [rows] = await pool.query(
+    `SELECT q.*, u.nombre, u.apellido_paterno, u.correo, u.rol
+     FROM quejas_sugerencias q JOIN usuarios u ON u.id = q.usuario_id
+     WHERE q.usuario_id = ? ${filtroArchivado}
+     ORDER BY q.creado_en DESC`,
+    [usuarioId]
+  );
+  return rows.map(mapQuejaConUsuario);
+}
+
+async function archivarParaUsuario(id) {
+  await pool.query('UPDATE quejas_sugerencias SET archivado_usuario = 1 WHERE id = ?', [id]);
+}
+
+async function desarchivarParaUsuario(id) {
+  await pool.query('UPDATE quejas_sugerencias SET archivado_usuario = 0 WHERE id = ?', [id]);
 }
 
 async function buscarPorId(id) {
@@ -30,4 +80,4 @@ async function responder(id, respuesta) {
   );
 }
 
-module.exports = { crear, listarTodas, buscarPorId, responder };
+module.exports = { crear, listarTodas, listarPorUsuario, buscarPorId, responder, archivar, archivarParaUsuario, desarchivarParaUsuario };

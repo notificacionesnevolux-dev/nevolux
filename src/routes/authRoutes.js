@@ -162,4 +162,45 @@ router.post('/registro/asesor', registroAsesorValidator, authController.registro
  */
 router.post('/login', loginValidator, authController.login);
 
+/**
+ * @swagger
+ * /api/auth/recuperar:
+ *   post:
+ *     summary: Solicitar enlace de recuperacion de contraseña por correo
+ *     tags: [Autenticacion]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [correo]
+ *             properties:
+ *               correo: { type: string, example: juan.perez@alumno.utpuebla.edu.mx }
+ *     responses:
+ *       200: { description: OK }
+ */
+router.post('/recuperar', authController.solicitarRecuperacion);
+
+/**
+ * @swagger
+ * /api/auth/restablecer:
+ *   post:
+ *     summary: Establecer una contraseña nueva usando el token recibido por correo
+ *     tags: [Autenticacion]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [token, password_nueva]
+ *             properties:
+ *               token: { type: string }
+ *               password_nueva: { type: string, example: claveNueva123 }
+ *     responses:
+ *       200: { description: OK }
+ */
+router.post('/restablecer', authController.restablecerPassword);
+
 module.exports = router;
