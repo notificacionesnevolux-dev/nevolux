@@ -1,5 +1,5 @@
 -- ============================================
--- NEVOLUX - Esquema de base de datos MySQL
+-- NEVOLUX - Esquema de base de datos MySQL (ACTUALIZADO)
 -- ============================================
 CREATE DATABASE IF NOT EXISTS nevolux CHARACTER SET utf8mb4;
 USE nevolux;
@@ -16,7 +16,9 @@ CREATE TABLE usuarios (
   rol ENUM('admin','asesor','estudiante') NOT NULL,
   foto_perfil VARCHAR(255) DEFAULT NULL,
   activo BOOLEAN DEFAULT TRUE,
-  creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+  creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  reset_token VARCHAR(64) DEFAULT NULL,
+  reset_token_expira DATETIME DEFAULT NULL
 ) ENGINE=InnoDB;
 
 -- Datos especificos de estudiante
@@ -26,6 +28,7 @@ CREATE TABLE estudiantes (
   matricula VARCHAR(20) NOT NULL UNIQUE,
   cuatrimestre TINYINT NOT NULL CHECK (cuatrimestre BETWEEN 1 AND 10),
   carrera ENUM('Desarrollo de Software','Redes Digitales') NOT NULL,
+  egresado BOOLEAN NOT NULL DEFAULT FALSE,
   FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
@@ -35,6 +38,7 @@ CREATE TABLE asesores (
   usuario_id INT NOT NULL UNIQUE,
   matricula VARCHAR(20) NOT NULL UNIQUE,
   cuatrimestre TINYINT NOT NULL CHECK (cuatrimestre BETWEEN 4 AND 10),
+  carrera ENUM('Desarrollo de Software','Redes Digitales') DEFAULT NULL,
   curriculum TEXT NOT NULL,
   estatus_general ENUM('pendiente','aprobado','rechazado') DEFAULT 'pendiente',
   FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
@@ -113,8 +117,10 @@ CREATE TABLE solicitudes (
   estudiante_id INT NOT NULL,
   asesor_id INT NOT NULL,
   materia_id INT NOT NULL,
-  estatus ENUM('pendiente','aceptada','rechazada','cancelada') DEFAULT 'pendiente',
+  estatus ENUM('pendiente','aceptada','rechazada','cancelada','finalizada') NOT NULL DEFAULT 'pendiente',
   creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  archivado_asesor BOOLEAN NOT NULL DEFAULT FALSE,
+  archivado_estudiante BOOLEAN NOT NULL DEFAULT FALSE,
   FOREIGN KEY (estudiante_id) REFERENCES estudiantes(id) ON DELETE CASCADE,
   FOREIGN KEY (asesor_id) REFERENCES asesores(id) ON DELETE CASCADE,
   FOREIGN KEY (materia_id) REFERENCES materias(id) ON DELETE CASCADE
@@ -125,9 +131,23 @@ CREATE TABLE asesorias (
   id INT AUTO_INCREMENT PRIMARY KEY,
   solicitud_id INT NOT NULL UNIQUE,
   estatus ENUM('activa','finalizada','cancelada') DEFAULT 'activa',
-  fecha_inicio TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  fecha_fin TIMESTAMP NULL,
+  fecha_inicio TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+  fecha_fin TIMESTAMP NULL DEFAULT NULL,
   FOREIGN KEY (solicitud_id) REFERENCES solicitudes(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- Calificaciones que el estudiante deja al asesor al terminar una asesoria
+CREATE TABLE calificaciones (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  asesoria_id INT NOT NULL UNIQUE,
+  estudiante_id INT NOT NULL,
+  asesor_id INT NOT NULL,
+  estrellas TINYINT NOT NULL CHECK (estrellas BETWEEN 1 AND 5),
+  comentario TEXT DEFAULT NULL,
+  creado_en DATETIME DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (asesoria_id) REFERENCES asesorias(id),
+  FOREIGN KEY (estudiante_id) REFERENCES estudiantes(id),
+  FOREIGN KEY (asesor_id) REFERENCES asesores(id)
 ) ENGINE=InnoDB;
 
 -- Chat entre estudiante y asesor dentro de una solicitud/asesoria
@@ -141,6 +161,17 @@ CREATE TABLE mensajes (
   FOREIGN KEY (emisor_id) REFERENCES usuarios(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
+-- Notificaciones (campanita + correo)
+CREATE TABLE notificaciones (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  usuario_id INT NOT NULL,
+  tipo VARCHAR(50) NOT NULL,
+  mensaje TEXT NOT NULL,
+  leida BOOLEAN NOT NULL DEFAULT FALSE,
+  creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
 -- Quejas y sugerencias hacia el administrador
 CREATE TABLE quejas_sugerencias (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -150,5 +181,7 @@ CREATE TABLE quejas_sugerencias (
   estatus ENUM('pendiente','atendida') DEFAULT 'pendiente',
   respuesta_admin TEXT DEFAULT NULL,
   creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  archivado BOOLEAN NOT NULL DEFAULT FALSE,
+  archivado_usuario BOOLEAN NOT NULL DEFAULT FALSE,
   FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
