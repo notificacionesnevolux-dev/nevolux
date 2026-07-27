@@ -33,4 +33,21 @@ const verificarToken = require('../middlewares/verificarToken');
  */
 router.post('/', verificarToken, controller.calificar);
 
+/**
+ * @swagger
+ * /api/calificaciones/asesor/{asesorId}:
+ *   get:
+ *     summary: Listar los comentarios y calificaciones que ha recibido un asesor (visible para estudiantes y administrador)
+ *     tags: [Calificaciones]
+ *     security: [{ bearerAuth: [] }]
+ *     parameters:
+ *       - in: path
+ *         name: asesorId
+ *         required: true
+ *         schema: { type: integer }
+ *     responses:
+ *       200: { description: OK }
+ */
+router.get('/asesor/:asesorId', verificarToken, controller.listarComentarios);
+
 module.exports = router;

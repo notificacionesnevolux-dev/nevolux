@@ -297,8 +297,8 @@ tr:last-child td { border-bottom: none; }
 td:last-child { white-space: nowrap; }
 
 .badge { font-size: 0.7rem; font-weight: 700; padding: 0.3rem 0.65rem; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.03em; }
-.badge-pending { background: #fff2c9; color: var(--warn); }
-.badge-ok { background: #e6f6ec; color: var(--ok); }
+.badge-pending { background: #fff2c9; color: #8a6400; }
+.badge-ok { background: #e6f6ec; color: #157347; }
 .badge-block { background: #fdecee; color: var(--danger); }
 
 .empty-state { text-align: center; color: var(--text-muted); padding: 2.5rem 1rem; font-size: 0.9rem; }

@@ -29,6 +29,20 @@ async function restablecerPassword(req, res, next) {
   } catch (err) { next(err); }
 }
 
+async function editarEstudiante(req, res, next) {
+  try {
+    await adminService.editarEstudiante(req.params.id, req.body);
+    res.json({ ok: true, mensaje: 'Estudiante actualizado.' });
+  } catch (err) { next(err); }
+}
+
+async function editarAsesor(req, res, next) {
+  try {
+    await adminService.editarAsesor(req.params.id, req.body);
+    res.json({ ok: true, mensaje: 'Asesor actualizado.' });
+  } catch (err) { next(err); }
+}
+
 async function revisarSolicitudAsesor(req, res, next) {
   try {
     await adminService.revisarSolicitudAsesor(req.params.asesorMateriaId, req.body.aprobar === true);
@@ -48,6 +62,8 @@ module.exports = {
   listarAsesores,
   eliminarCuenta,
   restablecerPassword,
+  editarEstudiante,
+  editarAsesor,
   revisarSolicitudAsesor,
   detalleIntentoAsesor,
 };

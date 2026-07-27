@@ -132,7 +132,8 @@ async function cargarAsesoresDeMateria(materiaId) {
       const totalCal = Number(a.calificacion_total || 0);
       const promedioCal = Number(a.calificacion_promedio || 0);
       const calificacionHtml = totalCal > 0
-        ? `⭐ ${promedioCal.toFixed(1)} <span style="color:var(--text-muted); font-size:0.78rem;">(${totalCal})</span>`
+        ? `⭐ ${promedioCal.toFixed(1)} <span style="color:var(--text-muted); font-size:0.78rem;">(${totalCal})</span>
+           <button class="btn btn-ghost" style="display:block; margin-top:0.3rem; padding:0.2rem 0.6rem; font-size:0.72rem;" onclick="verComentariosAsesor(${a.asesor_id})">Ver comentarios</button>`
         : `<span style="color:var(--text-muted); font-size:0.8rem;">Sin calificaciones</span>`;
       const horariosHtml = a.horarios
         ? `<span style="font-size:0.8rem;">${a.horarios.split(" | ").join("<br>")}</span>`
@@ -475,3 +476,37 @@ document.getElementById("btn-enviar-queja").addEventListener("click", async () =
 });
 
 cargarMaterias();
+
+// ---------- ver comentarios de un asesor (antes de solicitarlo) ----------
+async function verComentariosAsesor(asesorId) {
+  const modal = document.getElementById("modal-comentarios");
+  const lista = document.getElementById("modal-comentarios-lista");
+  modal.style.display = "flex";
+  lista.innerHTML = "Cargando...";
+  try {
+    const comentarios = await apiFetch(ENDPOINTS.comentariosAsesor(asesorId));
+    const datos = Array.isArray(comentarios) ? comentarios : comentarios.comentarios || [];
+    if (datos.length === 0) {
+      lista.innerHTML = `<p style="color:var(--text-muted);">Este asesor todavía no tiene comentarios.</p>`;
+      return;
+    }
+    lista.innerHTML = datos
+      .map(
+        (c, idx) => `
+      <div style="padding:0.8rem 0; ${idx > 0 ? "border-top:1px solid rgba(255,255,255,0.08);" : ""}">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong>${c.estudiante || "Estudiante"}</strong>
+          <span>${"⭐".repeat(c.estrellas)}</span>
+        </div>
+        ${c.comentario ? `<p style="margin-top:0.4rem; color:var(--text-muted);">${c.comentario}</p>` : `<p style="margin-top:0.4rem; color:var(--text-muted); font-style:italic;">Sin comentario, solo calificación.</p>`}
+      </div>`
+      )
+      .join("");
+  } catch (err) {
+    lista.innerHTML = `<p style="color:var(--text-muted);">${err.message}</p>`;
+  }
+}
+
+document.getElementById("modal-comentarios-cerrar").addEventListener("click", () => {
+  document.getElementById("modal-comentarios").style.display = "none";
+});

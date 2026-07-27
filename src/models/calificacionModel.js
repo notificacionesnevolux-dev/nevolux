@@ -23,4 +23,21 @@ async function promedioPorAsesor(asesorId) {
   return rows[0];
 }
 
-module.exports = { crear, buscarPorAsesoria, promedioPorAsesor };
+// Lista los comentarios que un asesor ha recibido, con el nombre del
+// estudiante que calificó, para que otros estudiantes (o el admin) puedan
+// leerlos antes de decidir si solicitar asesoria con el.
+async function listarPorAsesor(asesorId) {
+  const [rows] = await pool.query(
+    `SELECT c.id, c.estrellas, c.comentario, c.creado_en,
+            u.nombre, u.apellido_paterno
+     FROM calificaciones c
+     JOIN estudiantes e ON e.id = c.estudiante_id
+     JOIN usuarios u ON u.id = e.usuario_id
+     WHERE c.asesor_id = ?
+     ORDER BY c.creado_en DESC`,
+    [asesorId]
+  );
+  return rows;
+}
+
+module.exports = { crear, buscarPorAsesoria, promedioPorAsesor, listarPorAsesor };

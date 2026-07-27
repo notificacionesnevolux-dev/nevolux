@@ -33,4 +33,15 @@ async function calificarAsesoria(usuarioId, solicitudId, estrellas, comentario) 
   return { estatus: 'calificada' };
 }
 
-module.exports = { calificarAsesoria };
+async function listarComentariosAsesor(asesorId, mostrarNombre) {
+  const comentarios = await calificacionModel.listarPorAsesor(asesorId);
+  return comentarios.map((c) => ({
+    id: c.id,
+    estrellas: c.estrellas,
+    comentario: c.comentario,
+    creado_en: c.creado_en,
+    estudiante: mostrarNombre ? [c.nombre, c.apellido_paterno].filter(Boolean).join(' ') : 'Estudiante anónimo',
+  }));
+}
+
+module.exports = { calificarAsesoria, listarComentariosAsesor };

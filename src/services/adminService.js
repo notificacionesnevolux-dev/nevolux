@@ -33,6 +33,7 @@ async function listarAsesores() {
       const calificacion = asesor ? await calificacionModel.promedioPorAsesor(asesor.id) : { promedio: 0, total: 0 };
       return {
         ...u,
+        asesor_id: asesor ? asesor.id : null,
         matricula: asesor ? asesor.matricula : null,
         cuatrimestre: asesor ? asesor.cuatrimestre : null,
         carrera: asesor ? asesor.carrera : null,
@@ -58,6 +59,42 @@ async function restablecerPassword(usuarioId, passwordNueva) {
   if (!usuario) throw new AppError('Usuario no encontrado.', 404);
   const hash = await bcrypt.hash(passwordNueva, 10);
   await usuarioModel.actualizarPassword(usuarioId, hash);
+}
+
+// Permite al administrador corregir los datos de un estudiante (ej. nombre mal
+// capturado al registrarse). El estudiante solo puede solicitar el cambio via
+// quejas/sugerencias; el administrador es quien realmente lo aplica aqui.
+async function editarEstudiante(usuarioId, datos) {
+  const usuario = await usuarioModel.buscarPorId(usuarioId);
+  if (!usuario) throw new AppError('Estudiante no encontrado.', 404);
+  if (usuario.rol !== 'estudiante') throw new AppError('El usuario indicado no es un estudiante.', 400);
+
+  const estudiante = await estudianteModel.buscarPorUsuarioId(usuarioId);
+  if (!estudiante) throw new AppError('Estudiante no encontrado.', 404);
+
+  const camposUsuario = {};
+  if (datos.nombre !== undefined) camposUsuario.nombre = datos.nombre;
+  if (datos.apellido_paterno !== undefined) camposUsuario.apellido_paterno = datos.apellido_paterno;
+  if (datos.apellido_materno !== undefined) camposUsuario.apellido_materno = datos.apellido_materno;
+  if (datos.fecha_nacimiento !== undefined) camposUsuario.fecha_nacimiento = datos.fecha_nacimiento;
+
+  if (datos.correo !== undefined && datos.correo !== usuario.correo) {
+    const existente = await usuarioModel.buscarPorCorreo(datos.correo);
+    if (existente) throw new AppError('Ya existe una cuenta con ese correo.', 409);
+    camposUsuario.correo = datos.correo;
+  }
+
+  const camposEstudiante = {};
+  if (datos.matricula !== undefined && datos.matricula !== estudiante.matricula) {
+    const matriculaExistente = await estudianteModel.buscarPorMatricula(datos.matricula);
+    if (matriculaExistente) throw new AppError('Ya existe un estudiante con esa matricula.', 409);
+    camposEstudiante.matricula = datos.matricula;
+  }
+  if (datos.cuatrimestre !== undefined) camposEstudiante.cuatrimestre = datos.cuatrimestre;
+  if (datos.carrera !== undefined) camposEstudiante.carrera = datos.carrera;
+
+  if (Object.keys(camposUsuario).length > 0) await usuarioModel.actualizarDatos(usuarioId, camposUsuario);
+  if (Object.keys(camposEstudiante).length > 0) await estudianteModel.actualizar(estudiante.id, camposEstudiante);
 }
 
 // Revision manual opcional de un intento de examen (el sistema ya autocalifica,
@@ -110,11 +147,49 @@ async function obtenerDetalleIntento(asesorMateriaId) {
   };
 }
 
+// Igual que editarEstudiante, pero para asesores. Aqui tambien se permite
+// editar el curriculum, ya que es texto libre capturado por el propio asesor.
+async function editarAsesor(usuarioId, datos) {
+  const usuario = await usuarioModel.buscarPorId(usuarioId);
+  if (!usuario) throw new AppError('Asesor no encontrado.', 404);
+  if (usuario.rol !== 'asesor') throw new AppError('El usuario indicado no es un asesor.', 400);
+
+  const asesor = await asesorModel.buscarPorUsuarioId(usuarioId);
+  if (!asesor) throw new AppError('Asesor no encontrado.', 404);
+
+  const camposUsuario = {};
+  if (datos.nombre !== undefined) camposUsuario.nombre = datos.nombre;
+  if (datos.apellido_paterno !== undefined) camposUsuario.apellido_paterno = datos.apellido_paterno;
+  if (datos.apellido_materno !== undefined) camposUsuario.apellido_materno = datos.apellido_materno;
+  if (datos.fecha_nacimiento !== undefined) camposUsuario.fecha_nacimiento = datos.fecha_nacimiento;
+
+  if (datos.correo !== undefined && datos.correo !== usuario.correo) {
+    const existente = await usuarioModel.buscarPorCorreo(datos.correo);
+    if (existente) throw new AppError('Ya existe una cuenta con ese correo.', 409);
+    camposUsuario.correo = datos.correo;
+  }
+
+  const camposAsesor = {};
+  if (datos.matricula !== undefined && datos.matricula !== asesor.matricula) {
+    const matriculaExistente = await asesorModel.buscarPorMatricula(datos.matricula);
+    if (matriculaExistente) throw new AppError('Ya existe un asesor con esa matricula.', 409);
+    camposAsesor.matricula = datos.matricula;
+  }
+  if (datos.cuatrimestre !== undefined) camposAsesor.cuatrimestre = datos.cuatrimestre;
+  if (datos.carrera !== undefined) camposAsesor.carrera = datos.carrera;
+  if (datos.curriculum !== undefined) camposAsesor.curriculum = datos.curriculum;
+
+  if (Object.keys(camposUsuario).length > 0) await usuarioModel.actualizarDatos(usuarioId, camposUsuario);
+  if (Object.keys(camposAsesor).length > 0) await asesorModel.actualizar(asesor.id, camposAsesor);
+}
+
 module.exports = {
   listarEstudiantes,
   listarAsesores,
   eliminarCuenta,
   restablecerPassword,
+  editarEstudiante,
+  editarAsesor,
   revisarSolicitudAsesor,
   obtenerDetalleIntento,
 };

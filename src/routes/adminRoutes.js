@@ -39,6 +39,73 @@ router.get('/asesores', controller.listarAsesores);
 
 /**
  * @swagger
+ * /api/admin/asesores/{id}:
+ *   put:
+ *     summary: Editar los datos de un asesor (corrige errores de captura)
+ *     tags: [Administrador]
+ *     security: [{ bearerAuth: [] }]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         description: id del usuario (no del registro de asesor)
+ *         schema: { type: integer }
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               nombre: { type: string }
+ *               apellido_paterno: { type: string }
+ *               apellido_materno: { type: string }
+ *               correo: { type: string }
+ *               fecha_nacimiento: { type: string, example: "2000-01-15" }
+ *               matricula: { type: string }
+ *               cuatrimestre: { type: integer }
+ *               carrera: { type: string }
+ *               curriculum: { type: string }
+ *     responses:
+ *       200: { description: OK }
+ */
+router.put('/asesores/:id', controller.editarAsesor);
+
+/**
+ * @swagger
+ * /api/admin/estudiantes/{id}:
+ *   put:
+ *     summary: Editar los datos de un estudiante (corrige errores de captura, ej. nombre en minusculas)
+ *     tags: [Administrador]
+ *     security: [{ bearerAuth: [] }]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         description: id del usuario (no del registro de estudiante)
+ *         schema: { type: integer }
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               nombre: { type: string }
+ *               apellido_paterno: { type: string }
+ *               apellido_materno: { type: string }
+ *               correo: { type: string }
+ *               fecha_nacimiento: { type: string, example: "2005-03-25" }
+ *               matricula: { type: string }
+ *               cuatrimestre: { type: integer }
+ *               carrera: { type: string, enum: [Desarrollo de Software, Redes Digitales] }
+ *     responses:
+ *       200: { description: OK }
+ */
+router.put('/estudiantes/:id', controller.editarEstudiante);
+
+/**
+ * @swagger
  * /api/admin/cuentas/{id}:
  *   delete:
  *     summary: Eliminar la cuenta de un usuario

@@ -11,4 +11,14 @@ async function calificar(req, res, next) {
   }
 }
 
-module.exports = { calificar };
+async function listarComentarios(req, res, next) {
+  try {
+    const esAdmin = req.usuario.rol === 'admin';
+    const data = await calificacionService.listarComentariosAsesor(req.params.asesorId, esAdmin);
+    res.json({ ok: true, data });
+  } catch (err) {
+    next(err);
+  }
+}
+
+module.exports = { calificar, listarComentarios };

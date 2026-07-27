@@ -55,6 +55,7 @@ const ENDPOINTS = {
 
   // calificaciones
   calificarAsesoria: "/calificaciones",
+  comentariosAsesor: (asesorId) => `/calificaciones/asesor/${asesorId}`,
 
   // examen (certificación de asesor)
   examenIniciar: "/examenes/iniciar",
@@ -77,7 +78,9 @@ const ENDPOINTS = {
 
   // admin
   adminEstudiantes: "/admin/estudiantes",
+  adminEditarEstudiante: (id) => `/admin/estudiantes/${id}`,
   adminAsesores: "/admin/asesores",
+  adminEditarAsesor: (id) => `/admin/asesores/${id}`,
   adminEliminarCuenta: (id) => `/admin/cuentas/${id}`,
   adminRestablecerPassword: (id) => `/admin/cuentas/${id}/password`,
   adminRevisarAsesorMateria: (asesorMateriaId) => `/admin/asesor-materia/${asesorMateriaId}/revisar`,
