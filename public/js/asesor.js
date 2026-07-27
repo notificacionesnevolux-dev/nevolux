@@ -2,7 +2,7 @@ const session = requireRole("asesor");
 if (session) document.getElementById("session-nombre").textContent = session.nombre || "Asesor";
 
 // ---------- navegación ----------
-const views = ["solicitudes", "materias", "horarios", "examen", "chat", "quejas"];
+const views = ["solicitudes", "materias", "horarios", "examen", "comentarios", "chat", "quejas"];
 document.querySelectorAll(".nav-item").forEach((item) => {
   item.addEventListener("click", () => {
     document.querySelectorAll(".nav-item").forEach((i) => i.classList.remove("active"));
@@ -13,6 +13,7 @@ document.querySelectorAll(".nav-item").forEach((item) => {
     if (item.dataset.view === "materias") { cargarPerfil(); cargarFotoPerfilAsesor(); cargarDatosPersonalesAsesor(); }
     if (item.dataset.view === "horarios") cargarHorarios();
     if (item.dataset.view === "examen") cargarMateriasExamen();
+    if (item.dataset.view === "comentarios") cargarMisComentarios();
     if (item.dataset.view === "chat") cargarConversaciones();
     if (item.dataset.view === "quejas") cargarMisQuejas();
   });
@@ -42,7 +43,7 @@ async function cargarSolicitudes() {
     lista.forEach((s) => {
       const estado = s.estado ?? (s.aceptar === true ? "aceptada" : s.aceptar === false ? "rechazada" : "pendiente");
       const badgeClass = estado === "aceptada" ? "badge-ok"
-        : estado === "finalizada" ? "badge-pending"
+        : estado === "finalizada" ? "badge-info"
         : estado === "rechazada" || estado === "cancelada" ? "badge-block"
         : "badge-pending";
       const tr = document.createElement("tr");
@@ -623,3 +624,37 @@ document.getElementById("btn-enviar-queja").addEventListener("click", async () =
 });
 
 cargarSolicitudes();
+// ---------- mis comentarios (calificaciones recibidas) ----------
+async function cargarMisComentarios() {
+  const resumen = document.getElementById("mis-comentarios-resumen");
+  const lista = document.getElementById("mis-comentarios-lista");
+  const empty = document.getElementById("mis-comentarios-empty");
+  empty.classList.add("hidden");
+  resumen.textContent = "";
+  lista.innerHTML = "Cargando...";
+  try {
+    const comentarios = await apiFetch(ENDPOINTS.misComentariosAsesor);
+    const datos = Array.isArray(comentarios) ? comentarios : comentarios.comentarios || [];
+    if (datos.length === 0) {
+      lista.innerHTML = "";
+      empty.classList.remove("hidden");
+      return;
+    }
+    const promedio = datos.reduce((suma, c) => suma + Number(c.estrellas || 0), 0) / datos.length;
+    resumen.textContent = `⭐ ${promedio.toFixed(1)} de promedio (${datos.length} calificación${datos.length === 1 ? "" : "es"})`;
+    lista.innerHTML = datos
+      .map(
+        (c, idx) => `
+      <div style="padding:0.8rem 0; ${idx > 0 ? "border-top:1px solid rgba(255,255,255,0.08);" : ""}">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong>${c.estudiante || "Estudiante anónimo"}</strong>
+          <span>${"⭐".repeat(c.estrellas)}</span>
+        </div>
+        ${c.comentario ? `<p style="margin-top:0.4rem; color:var(--text-muted);">${c.comentario}</p>` : `<p style="margin-top:0.4rem; color:var(--text-muted); font-style:italic;">Sin comentario, solo calificación.</p>`}
+      </div>`
+      )
+      .join("");
+  } catch (err) {
+    lista.innerHTML = `<p style="color:var(--text-muted);">${err.message}</p>`;
+  }
+}

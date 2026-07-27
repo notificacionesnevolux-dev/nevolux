@@ -56,6 +56,7 @@ const ENDPOINTS = {
   // calificaciones
   calificarAsesoria: "/calificaciones",
   comentariosAsesor: (asesorId) => `/calificaciones/asesor/${asesorId}`,
+  misComentariosAsesor: "/calificaciones/mis-comentarios",
 
   // examen (certificación de asesor)
   examenIniciar: "/examenes/iniciar",

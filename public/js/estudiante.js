@@ -190,7 +190,7 @@ async function cargarSolicitudes() {
     lista.forEach((s) => {
       const estado = s.estado ?? (s.aceptar === true ? "aceptada" : s.aceptar === false ? "rechazada" : "pendiente");
       const badgeClass = estado === "aceptada" ? "badge-ok"
-        : estado === "finalizada" ? "badge-pending"
+        : estado === "finalizada" ? "badge-info"
         : estado === "rechazada" || estado === "cancelada" ? "badge-block"
         : "badge-pending";
       const cancelable = estado === "pendiente" || estado === "aceptada";

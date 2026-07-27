@@ -26,6 +26,7 @@
         <div class="nav-item" data-view="materias">Mis materias</div>
         <div class="nav-item" data-view="horarios">Horarios</div>
         <div class="nav-item" data-view="examen">Examen de certificación</div>
+        <div class="nav-item" data-view="comentarios">Mis comentarios</div>
         <div class="nav-item" data-view="chat">Chat</div>
         <div class="nav-item" data-view="quejas">Quejas y sugerencias</div>
       </div>
@@ -180,6 +181,21 @@
         <div class="card hidden" id="examen-resultado" style="margin-top:1.2rem; text-align:center;">
           <div class="stat-value" id="resultado-porcentaje">—</div>
           <div class="stat-label" id="resultado-texto"></div>
+        </div>
+      </section>
+
+      <!-- Vista: mis comentarios -->
+      <section id="view-comentarios" class="hidden">
+        <div class="main-header">
+          <div>
+            <span class="eyebrow">Opiniones de tus estudiantes</span>
+            <h1>Mis comentarios</h1>
+          </div>
+        </div>
+        <div class="card">
+          <div id="mis-comentarios-resumen" style="margin-bottom:1rem; color:var(--text-muted); font-size:0.9rem;"></div>
+          <div id="mis-comentarios-lista"></div>
+          <div class="empty-state hidden" id="mis-comentarios-empty">Todavía no tienes comentarios ni calificaciones.</div>
         </div>
       </section>
 

@@ -4,6 +4,7 @@ const calificacionModel = require('../models/calificacionModel');
 const asesoriaModel = require('../models/asesoriaModel');
 const solicitudModel = require('../models/solicitudModel');
 const estudianteModel = require('../models/estudianteModel');
+const asesorModel = require('../models/asesorModel');
 
 async function calificarAsesoria(usuarioId, solicitudId, estrellas, comentario) {
   const numEstrellas = Number(estrellas);
@@ -44,4 +45,15 @@ async function listarComentariosAsesor(asesorId, mostrarNombre) {
   }));
 }
 
-module.exports = { calificarAsesoria, listarComentariosAsesor };
+// El asesor consulta sus propios comentarios usando su propio token (no
+// necesita saber su asesor_id). El nombre del estudiante siempre se oculta
+// aqui, por la misma razon que se oculta para los demas estudiantes: evitar
+// que el asesor identifique quien lo califico y haya trato distinto despues.
+async function listarMisComentarios(usuarioId) {
+  const asesor = await asesorModel.buscarPorUsuarioId(usuarioId);
+  if (!asesor) throw new AppError('Asesor no encontrado.', 404);
+
+  return listarComentariosAsesor(asesor.id, false);
+}
+
+module.exports = { calificarAsesoria, listarComentariosAsesor, listarMisComentarios };

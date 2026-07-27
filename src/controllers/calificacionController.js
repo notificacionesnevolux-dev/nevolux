@@ -21,4 +21,13 @@ async function listarComentarios(req, res, next) {
   }
 }
 
-module.exports = { calificar, listarComentarios };
+async function misComentarios(req, res, next) {
+  try {
+    const data = await calificacionService.listarMisComentarios(req.usuario.id);
+    res.json({ ok: true, data });
+  } catch (err) {
+    next(err);
+  }
+}
+
+module.exports = { calificar, listarComentarios, misComentarios };
