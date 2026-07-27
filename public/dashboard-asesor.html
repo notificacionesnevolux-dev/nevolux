@@ -34,6 +34,8 @@
         <span class="who" id="session-nombre">—</span>
         Asesor
         <div style="margin-top: 0.8rem;">
+          <button class="btn btn-ghost hidden" id="btn-modo-estudiante" style="width:100%; font-size:0.8rem; padding:0.5rem; margin-bottom:0.5rem;" onclick="cambiarModo('estudiante')">Cambiar a modo estudiante</button>
+          <button class="btn btn-ghost hidden" id="btn-solicitar-estudiante" style="width:100%; font-size:0.8rem; padding:0.5rem; margin-bottom:0.5rem;">Solicitar también perfil de estudiante</button>
           <button class="btn btn-ghost" style="width:100%; font-size:0.8rem; padding:0.5rem;" onclick="logout()">Cerrar sesión</button>
         </div>
       </div>
@@ -254,6 +256,36 @@
         </div>
       </section>
     </main>
+  </div>
+
+  <!-- Modal: solicitar también perfil de estudiante (doble rol) -->
+  <div id="modal-solicitar-estudiante" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.65); z-index:999; align-items:center; justify-content:center; padding:2rem;">
+    <div class="card" style="max-width:420px; width:100%; position:relative;">
+      <button id="modal-solicitar-estudiante-cerrar" class="btn btn-ghost" style="position:absolute; top:1rem; right:1rem; padding:0.3rem 0.8rem; font-size:0.8rem;">Cerrar ✕</button>
+      <h3>Activar también perfil de estudiante</h3>
+      <p style="color:var(--text-muted); font-size:0.82rem; margin-top:0.4rem;">
+        Se usará la misma cuenta y correo; solo necesitamos tus datos de estudiante.
+      </p>
+      <div style="margin-top:1rem;">
+        <label for="se-matricula">Matrícula</label>
+        <input type="text" id="se-matricula" />
+      </div>
+      <div class="grid grid-2" style="margin-top:0.8rem;">
+        <div>
+          <label for="se-cuatrimestre">Cuatrimestre</label>
+          <input type="number" id="se-cuatrimestre" min="1" max="10" />
+        </div>
+        <div>
+          <label for="se-carrera">Carrera</label>
+          <select id="se-carrera">
+            <option value="Desarrollo de Software">Desarrollo de Software</option>
+            <option value="Redes Digitales">Redes Digitales</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn btn-primary" id="btn-confirmar-solicitar-estudiante" style="margin-top:1.2rem; width:100%;">Activar perfil de estudiante</button>
+      <div class="form-msg" id="solicitar-estudiante-msg"></div>
+    </div>
   </div>
 
   <script src="js/api.js"></script>

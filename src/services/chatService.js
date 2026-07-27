@@ -34,4 +34,13 @@ async function listarMensajes(solicitudId, rolPropietarioId, rol) {
   return mensajeModel.listarPorSolicitud(solicitudId);
 }
 
-module.exports = { enviarMensaje, listarMensajes };
+// Para el administrador: ve los mensajes de cualquier solicitud, sin
+// importar si es participante ni si alguno de los dos ya la archivo. Solo
+// se usa desde rutas protegidas con verificarAdmin.
+async function listarMensajesAdmin(solicitudId) {
+  const solicitud = await solicitudModel.buscarPorId(solicitudId);
+  if (!solicitud) throw new AppError('Conversacion no encontrada.', 404);
+  return mensajeModel.listarPorSolicitud(solicitudId);
+}
+
+module.exports = { enviarMensaje, listarMensajes, listarMensajesAdmin };

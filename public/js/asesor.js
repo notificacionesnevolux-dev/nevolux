@@ -1,6 +1,51 @@
 const session = requireRole("asesor");
 if (session) document.getElementById("session-nombre").textContent = session.nombre || "Asesor";
 
+// ---------- doble rol: también estudiante ----------
+(function inicializarDobleRol() {
+  const btnModoEstudiante = document.getElementById("btn-modo-estudiante");
+  const btnSolicitar = document.getElementById("btn-solicitar-estudiante");
+  if (tieneRolDisponible("estudiante")) {
+    btnModoEstudiante.classList.remove("hidden");
+  } else {
+    btnSolicitar.classList.remove("hidden");
+  }
+})();
+
+const modalSolicitarEstudiante = document.getElementById("modal-solicitar-estudiante");
+document.getElementById("btn-solicitar-estudiante").addEventListener("click", () => {
+  document.getElementById("solicitar-estudiante-msg").textContent = "";
+  modalSolicitarEstudiante.style.display = "flex";
+});
+document.getElementById("modal-solicitar-estudiante-cerrar").addEventListener("click", () => {
+  modalSolicitarEstudiante.style.display = "none";
+});
+document.getElementById("btn-confirmar-solicitar-estudiante").addEventListener("click", async () => {
+  const msg = document.getElementById("solicitar-estudiante-msg");
+  const matricula = document.getElementById("se-matricula").value.trim();
+  const cuatrimestre = document.getElementById("se-cuatrimestre").value;
+  const carrera = document.getElementById("se-carrera").value;
+  if (!matricula || !cuatrimestre) {
+    msg.textContent = "Completa matrícula y cuatrimestre.";
+    msg.className = "form-msg show error";
+    return;
+  }
+  try {
+    const resultado = await apiFetch(ENDPOINTS.solicitarPerfilEstudiante, {
+      method: "POST",
+      body: { matricula, cuatrimestre: Number(cuatrimestre), carrera },
+    });
+    actualizarSesionConRoles({ token: resultado.token, roles: resultado.roles });
+    modalSolicitarEstudiante.style.display = "none";
+    alert("¡Listo! Ya puedes cambiar a modo estudiante desde el menú lateral.");
+    document.getElementById("btn-solicitar-estudiante").classList.add("hidden");
+    document.getElementById("btn-modo-estudiante").classList.remove("hidden");
+  } catch (err) {
+    msg.textContent = err.message;
+    msg.className = "form-msg show error";
+  }
+});
+
 // ---------- navegación ----------
 const views = ["solicitudes", "materias", "horarios", "examen", "comentarios", "chat", "quejas"];
 document.querySelectorAll(".nav-item").forEach((item) => {

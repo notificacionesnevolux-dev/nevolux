@@ -32,6 +32,8 @@
         <span class="who" id="session-nombre">—</span>
         Estudiante
         <div style="margin-top: 0.8rem;">
+          <button class="btn btn-ghost hidden" id="btn-modo-asesor" style="width:100%; font-size:0.8rem; padding:0.5rem; margin-bottom:0.5rem;" onclick="cambiarModo('asesor')">Cambiar a modo asesor</button>
+          <button class="btn btn-ghost hidden" id="btn-solicitar-asesor" style="width:100%; font-size:0.8rem; padding:0.5rem; margin-bottom:0.5rem;">Solicitar también perfil de asesor</button>
           <button class="btn btn-ghost" style="width:100%; font-size:0.8rem; padding:0.5rem;" onclick="logout()">Cerrar sesión</button>
         </div>
       </div>
@@ -212,6 +214,28 @@
       <span class="eyebrow">Opiniones</span>
       <h2 style="margin-top:0.3rem;">Comentarios sobre el asesor</h2>
       <div id="modal-comentarios-lista" style="margin-top:1rem;"></div>
+    </div>
+  </div>
+
+  <!-- Modal: solicitar también perfil de asesor (doble rol) -->
+  <div id="modal-solicitar-asesor" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.65); z-index:999; align-items:center; justify-content:center; padding:2rem;">
+    <div class="card" style="max-width:460px; width:100%; position:relative;">
+      <button id="modal-solicitar-asesor-cerrar" class="btn btn-ghost" style="position:absolute; top:1rem; right:1rem; padding:0.3rem 0.8rem; font-size:0.8rem;">Cerrar ✕</button>
+      <h3>Activar también perfil de asesor</h3>
+      <p style="color:var(--text-muted); font-size:0.82rem; margin-top:0.4rem;">
+        Se usará la misma cuenta y matrícula. Debes ser de 4to cuatrimestre en adelante y aprobar
+        el examen de certificación de la materia antes de poder cambiar a modo asesor.
+      </p>
+      <div style="margin-top:1rem;">
+        <label for="sa-materia">Materia a impartir</label>
+        <select id="sa-materia"></select>
+      </div>
+      <div style="margin-top:0.8rem;">
+        <label for="sa-curriculum">Currículum</label>
+        <textarea id="sa-curriculum" rows="3" placeholder="Experiencia relevante en la materia..."></textarea>
+      </div>
+      <button class="btn btn-primary" id="btn-confirmar-solicitar-asesor" style="margin-top:1.2rem; width:100%;">Enviar solicitud</button>
+      <div class="form-msg" id="solicitar-asesor-msg"></div>
     </div>
   </div>
 

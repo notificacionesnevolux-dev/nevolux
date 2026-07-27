@@ -313,7 +313,7 @@ td:last-child { white-space: nowrap; }
 .chat-messages { flex: 1; overflow-y: auto; padding: 1rem; display: flex; flex-direction: column; gap: 0.6rem; background: transparent; }
 .chat-msg { max-width: 70%; padding: 0.55rem 0.8rem; border-radius: 16px; font-size: 0.88rem; line-height: 1.4; }
 .chat-msg.mine { align-self: flex-end; background: var(--accent); color: #ffffff; }
-.chat-msg.theirs { align-self: flex-start; background: rgba(255,255,255,0.55); border: 1px solid var(--line); }
+.chat-msg.theirs { align-self: flex-start; background: #1f4038; border: 1px solid var(--line); }
 .chat-input-row { display: flex; gap: 0.6rem; padding: 0.7rem; border-top: 1px solid var(--line); background: rgba(255,255,255,0.25); }
 .chat-input-row input { flex: 1; }
 

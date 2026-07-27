@@ -25,6 +25,7 @@ const ENDPOINTS = {
   passwordEstudiante: "/estudiantes/password",
   buscarAsesores: (materiaId) => `/estudiantes/asesores/${materiaId}`,
   fotoEstudiante: "/estudiantes/foto",
+  solicitarPerfilAsesor: "/estudiantes/solicitar-asesor",
 
   // asesor
   perfilAsesor: "/asesores/perfil",
@@ -33,6 +34,7 @@ const ENDPOINTS = {
   horarioId: (id) => `/asesores/horarios/${id}`,
   segundaMateria: "/asesores/segunda-materia",
   fotoAsesor: "/asesores/foto",
+  solicitarPerfilEstudiante: "/asesores/solicitar-estudiante",
 
   // solicitudes
   crearSolicitud: "/solicitudes",
@@ -231,18 +233,55 @@ function resolverUrlArchivo(ruta) {
   return `${origenBackend}${ruta}`;
 }
 
-/** Protege una página de dashboard: redirige si no hay sesión o el rol no coincide. */
+/**
+ * Protege una página de dashboard: redirige si no hay sesión o si esta
+ * cuenta no tiene ese rol disponible. Un asesor con doble rol (también
+ * estudiante) tiene `session.roles` con ambos valores, así que puede
+ * entrar tanto a dashboard-asesor.html como a dashboard-estudiante.html.
+ */
 function requireRole(rolEsperado) {
   const session = getSession();
   if (!session || !session.token) {
     window.location.href = "/index.html";
     return null;
   }
-  if (rolEsperado && session.rol !== rolEsperado) {
+  const roles = session.roles || [session.rol];
+  if (rolEsperado && !roles.includes(rolEsperado)) {
     window.location.href = `/dashboard-${session.rol}.html`;
     return null;
   }
+  // Al entrar a esta vista, esa pasa a ser el "modo" activo (para que
+  // "Cerrar sesión" y demás recuerden en qué dashboard estaba la persona).
+  if (rolEsperado && session.rol !== rolEsperado) {
+    session.rol = rolEsperado;
+    setSession(session);
+  }
   return session;
+}
+
+/** true si la cuenta actual tiene ese perfil disponible (doble rol). */
+function tieneRolDisponible(rol) {
+  const session = getSession();
+  if (!session) return false;
+  const roles = session.roles || [session.rol];
+  return roles.includes(rol);
+}
+
+/** Cambia de "Modo asesor" a "Modo estudiante" (o viceversa) y recarga el dashboard correspondiente. */
+function cambiarModo(rolNuevo) {
+  const session = getSession();
+  if (!session) return;
+  session.rol = rolNuevo;
+  setSession(session);
+  window.location.href = `/dashboard-${rolNuevo}.html`;
+}
+
+/** Guarda el token/roles nuevos que devuelve el backend tras activar un segundo perfil, sin perder la sesión actual. */
+function actualizarSesionConRoles({ token, roles }) {
+  const session = getSession() || {};
+  session.token = token;
+  session.roles = roles;
+  setSession(session);
 }
 
 function logout() {

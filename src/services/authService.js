@@ -13,12 +13,29 @@ const asesorModel = require('../models/asesorModel');
 const asesorMateriaModel = require('../models/asesorMateriaModel');
 const materiaModel = require('../models/materiaModel');
 
-function generarToken(usuario) {
+function generarToken(usuario, roles) {
   return jwt.sign(
-    { id: usuario.id, rol: usuario.rol, correo: usuario.correo },
+    { id: usuario.id, rol: usuario.rol, roles, correo: usuario.correo },
     process.env.JWT_SECRET,
     { expiresIn: process.env.JWT_EXPIRES || '8h' }
   );
+}
+
+/**
+ * Un usuario puede tener perfil de asesor y/o de estudiante (doble rol en la
+ * misma cuenta). `rol` en la tabla usuarios sigue siendo el rol con el que se
+ * registro originalmente, pero `roles` refleja todos los perfiles que
+ * realmente existen para poder entrar a ambos dashboards.
+ */
+async function obtenerRolesDisponibles(usuario) {
+  const roles = new Set([usuario.rol]);
+  const [perfilAsesor, perfilEstudiante] = await Promise.all([
+    asesorModel.buscarPorUsuarioId(usuario.id),
+    estudianteModel.buscarPorUsuarioId(usuario.id)
+  ]);
+  if (perfilAsesor) roles.add('asesor');
+  if (perfilEstudiante) roles.add('estudiante');
+  return Array.from(roles);
 }
 
 async function registrarEstudiante(datos) {
@@ -85,7 +102,8 @@ async function login(correo, password) {
   const passwordOk = await bcrypt.compare(password, usuario.password_hash);
   if (!passwordOk) throw new AppError('Correo o contraseña incorrectos.', 401);
 
-  const token = generarToken(usuario);
+  const roles = await obtenerRolesDisponibles(usuario);
+  const token = generarToken(usuario, roles);
   return {
     token,
     usuario: {
@@ -93,12 +111,16 @@ async function login(correo, password) {
       nombre: usuario.nombre,
       correo: usuario.correo,
       rol: usuario.rol,
+      roles,
       foto_perfil: usuario.foto_perfil
     }
   };
 }
 
-module.exports = { registrarEstudiante, registrarAsesor, login, solicitarRecuperacion, restablecerConToken };
+module.exports = {
+  registrarEstudiante, registrarAsesor, login, solicitarRecuperacion, restablecerConToken,
+  generarToken, obtenerRolesDisponibles
+};
 
 function hashToken(token) {
   return crypto.createHash('sha256').update(token).digest('hex');

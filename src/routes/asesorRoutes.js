@@ -197,4 +197,36 @@ router.post('/segunda-materia', controller.postularSegundaMateria);
  *       200: { description: OK }
  */
 router.post('/foto', upload.single('foto'), controller.subirFoto);
+/**
+ * @swagger
+ * /api/asesores/solicitar-estudiante:
+ *   post:
+ *     summary: Activar tambien un perfil de estudiante en la misma cuenta (doble rol)
+ *     tags: [Asesores]
+ *     security: [{ bearerAuth: [] }]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - matricula
+ *               - cuatrimestre
+ *               - carrera
+ *             properties:
+ *               matricula:
+ *                 type: string
+ *                 example: 0139801
+ *               cuatrimestre:
+ *                 type: integer
+ *                 example: 5
+ *               carrera:
+ *                 type: string
+ *                 example: Desarrollo de Software
+ *     responses:
+ *       201:
+ *         description: Perfil de estudiante creado, retorna un token nuevo con ambos roles
+ */
+router.post('/solicitar-estudiante', controller.solicitarPerfilEstudiante);
 module.exports = router;

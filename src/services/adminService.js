@@ -8,6 +8,7 @@ const estudianteModel = require('../models/estudianteModel');
 const intentoModel = require('../models/intentoExamenModel');
 const preguntaModel = require('../models/preguntaModel');
 const calificacionModel = require('../models/calificacionModel');
+const solicitudModel = require('../models/solicitudModel');
 
 async function listarEstudiantes() {
   const usuarios = await usuarioModel.listarPorRol('estudiante');
@@ -183,6 +184,29 @@ async function editarAsesor(usuarioId, datos) {
   if (Object.keys(camposAsesor).length > 0) await asesorModel.actualizar(asesor.id, camposAsesor);
 }
 
+// Dado el usuario_id de un estudiante o un asesor (por ejemplo, quien puso
+// una queja), regresa todas sus solicitudes/asesorias -sin importar si el
+// las archivo de su propia vista- para que el admin pueda revisar el chat
+// si hace falta investigar algo.
+async function listarSolicitudesDeUsuario(usuarioId) {
+  const usuario = await usuarioModel.buscarPorId(usuarioId);
+  if (!usuario) throw new AppError('Usuario no encontrado.', 404);
+
+  if (usuario.rol === 'estudiante') {
+    const estudiante = await estudianteModel.buscarPorUsuarioId(usuarioId);
+    if (!estudiante) throw new AppError('Estudiante no encontrado.', 404);
+    return solicitudModel.listarTodasPorEstudiante(estudiante.id);
+  }
+
+  if (usuario.rol === 'asesor') {
+    const asesor = await asesorModel.buscarPorUsuarioId(usuarioId);
+    if (!asesor) throw new AppError('Asesor no encontrado.', 404);
+    return solicitudModel.listarTodasPorAsesor(asesor.id);
+  }
+
+  throw new AppError('Este usuario no tiene solicitudes ni chats asociados.', 400);
+}
+
 module.exports = {
   listarEstudiantes,
   listarAsesores,
@@ -192,4 +216,5 @@ module.exports = {
   editarAsesor,
   revisarSolicitudAsesor,
   obtenerDetalleIntento,
+  listarSolicitudesDeUsuario,
 };

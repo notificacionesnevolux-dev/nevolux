@@ -33,7 +33,7 @@
             <h1>Estudiantes</h1>
           </div>
           <div>
-            <input type="text" id="buscador-matricula" placeholder="Buscar por matrícula..." style="min-width:220px;" />
+            <input type="text" id="buscador-matricula" placeholder="Buscar por nombre o matrícula..." style="min-width:220px;" />
           </div>
         </div>
         <div class="card">
@@ -53,7 +53,7 @@
             <h1>Asesores</h1>
           </div>
           <div>
-            <input type="text" id="buscador-matricula-asesor" placeholder="Buscar por matrícula..." style="min-width:220px;" />
+            <input type="text" id="buscador-matricula-asesor" placeholder="Buscar por nombre o matrícula..." style="min-width:220px;" />
           </div>
         </div>
         <div class="card">
@@ -77,6 +77,9 @@
             Mostrar archivadas
           </label>
         </div>
+        <p style="color:var(--text-muted); font-size:0.8rem; margin:0.4rem 0 1rem;">
+          Puedes revisar las conversaciones de quien puso la queja si necesitas investigar lo ocurrido.
+        </p>
         <div class="card">
           <table id="tabla-quejas">
             <thead><tr><th>Tipo</th><th>De</th><th>Mensaje</th><th>Respuesta</th><th></th></tr></thead>
@@ -180,6 +183,26 @@
       <span class="eyebrow">Opiniones</span>
       <h2 style="margin-top:0.3rem;">Comentarios sobre el asesor</h2>
       <div id="modal-comentarios-admin-lista" style="margin-top:1rem;"></div>
+    </div>
+  </div>
+
+  <!-- Modal: lista de conversaciones/solicitudes de un usuario (para revisar quejas) -->
+  <div id="modal-conversaciones-usuario" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.65); z-index:999; align-items:center; justify-content:center; padding:2rem;">
+    <div class="card" style="max-width:560px; width:100%; max-height:80vh; overflow-y:auto; position:relative;">
+      <button id="modal-conversaciones-cerrar" class="btn btn-ghost" style="position:absolute; top:1rem; right:1rem; padding:0.3rem 0.8rem; font-size:0.8rem;">Cerrar ✕</button>
+      <span class="eyebrow">Moderación</span>
+      <h2 style="margin-top:0.3rem;" id="modal-conversaciones-titulo">Conversaciones</h2>
+      <div id="modal-conversaciones-lista" style="margin-top:1rem;"></div>
+    </div>
+  </div>
+
+  <!-- Modal: chat de una solicitud especifica, visto por el admin (solo lectura) -->
+  <div id="modal-chat-admin" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.65); z-index:999; align-items:center; justify-content:center; padding:2rem;">
+    <div class="card" style="max-width:560px; width:100%; max-height:80vh; overflow-y:auto; position:relative;">
+      <button id="modal-chat-admin-cerrar" class="btn btn-ghost" style="position:absolute; top:1rem; right:1rem; padding:0.3rem 0.8rem; font-size:0.8rem;">Cerrar ✕</button>
+      <span class="eyebrow">Solo lectura</span>
+      <h2 style="margin-top:0.3rem;">Chat de la asesoría</h2>
+      <div class="chat-messages" id="chat-admin-messages" style="margin-top:1rem; max-height:50vh;"></div>
     </div>
   </div>
 

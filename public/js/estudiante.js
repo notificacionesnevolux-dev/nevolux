@@ -1,6 +1,64 @@
 const session = requireRole("estudiante");
 if (session) document.getElementById("session-nombre").textContent = session.nombre || "Estudiante";
 
+// ---------- doble rol: también asesor ----------
+(function inicializarDobleRol() {
+  const btnModoAsesor = document.getElementById("btn-modo-asesor");
+  const btnSolicitar = document.getElementById("btn-solicitar-asesor");
+  if (tieneRolDisponible("asesor")) {
+    btnModoAsesor.classList.remove("hidden");
+  } else {
+    btnSolicitar.classList.remove("hidden");
+  }
+})();
+
+const modalSolicitarAsesor = document.getElementById("modal-solicitar-asesor");
+
+async function cargarMateriasParaSolicitarAsesor() {
+  const select = document.getElementById("sa-materia");
+  try {
+    const materias = await apiFetch(ENDPOINTS.materias);
+    const lista = Array.isArray(materias) ? materias : materias.materias || [];
+    select.innerHTML = lista.map((m) => `<option value="${m.id}">${m.nombre}</option>`).join("");
+  } catch (err) {
+    select.innerHTML = `<option>${err.message}</option>`;
+  }
+}
+
+document.getElementById("btn-solicitar-asesor").addEventListener("click", () => {
+  document.getElementById("solicitar-asesor-msg").textContent = "";
+  document.getElementById("sa-curriculum").value = "";
+  cargarMateriasParaSolicitarAsesor();
+  modalSolicitarAsesor.style.display = "flex";
+});
+document.getElementById("modal-solicitar-asesor-cerrar").addEventListener("click", () => {
+  modalSolicitarAsesor.style.display = "none";
+});
+document.getElementById("btn-confirmar-solicitar-asesor").addEventListener("click", async () => {
+  const msg = document.getElementById("solicitar-asesor-msg");
+  const materiaId = document.getElementById("sa-materia").value;
+  const curriculum = document.getElementById("sa-curriculum").value.trim();
+  if (!materiaId || !curriculum) {
+    msg.textContent = "Elige una materia y describe tu currículum.";
+    msg.className = "form-msg show error";
+    return;
+  }
+  try {
+    const resultado = await apiFetch(ENDPOINTS.solicitarPerfilAsesor, {
+      method: "POST",
+      body: { materia_id: parseInt(materiaId, 10), curriculum },
+    });
+    actualizarSesionConRoles({ token: resultado.token, roles: resultado.roles });
+    modalSolicitarAsesor.style.display = "none";
+    alert("¡Listo! Ya puedes cambiar a modo asesor. Ahí deberás presentar el examen de certificación de la materia antes de aparecer disponible para los estudiantes.");
+    document.getElementById("btn-solicitar-asesor").classList.add("hidden");
+    document.getElementById("btn-modo-asesor").classList.remove("hidden");
+  } catch (err) {
+    msg.textContent = err.message;
+    msg.className = "form-msg show error";
+  }
+});
+
 // ---------- navegación ----------
 const views = ["solicitar", "perfil", "mis-solicitudes", "chat", "quejas"];
 document.querySelectorAll(".nav-item").forEach((item) => {

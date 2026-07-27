@@ -55,6 +55,17 @@ async function postularSegundaMateria(req, res, next) {
   } catch (err) { next(err); }
 }
 
+async function solicitarPerfilEstudiante(req, res, next) {
+  try {
+    const resultado = await asesorService.solicitarPerfilEstudiante(req.usuario.id, req.body);
+    res.status(201).json({
+      ok: true,
+      mensaje: 'Perfil de estudiante creado. Ya puedes cambiar entre modo asesor y modo estudiante.',
+      data: resultado
+    });
+  } catch (err) { next(err); }
+}
+
 async function subirFoto(req, res, next) {
   try {
     if (!req.file) throw new (require('../utils/AppError'))('No se recibio ninguna imagen.', 400);
@@ -64,4 +75,7 @@ async function subirFoto(req, res, next) {
   } catch (err) { next(err); }
 }
 
-module.exports = { miPerfil, actualizarPerfil, cambiarPassword, agregarHorario, actualizarHorario, eliminarHorario, postularSegundaMateria, subirFoto };
+module.exports = {
+  miPerfil, actualizarPerfil, cambiarPassword, agregarHorario, actualizarHorario, eliminarHorario,
+  postularSegundaMateria, subirFoto, solicitarPerfilEstudiante
+};

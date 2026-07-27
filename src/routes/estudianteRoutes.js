@@ -115,4 +115,32 @@ router.get('/asesores/:materiaId', controller.buscarAsesores);
  *       200: { description: OK }
  */
 router.post('/foto', upload.single('foto'), controller.subirFoto);
+/**
+ * @swagger
+ * /api/estudiantes/solicitar-asesor:
+ *   post:
+ *     summary: Activar tambien un perfil de asesor en la misma cuenta (doble rol, requiere 4to cuatrimestre+)
+ *     tags: [Estudiantes]
+ *     security: [{ bearerAuth: [] }]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - materia_id
+ *               - curriculum
+ *             properties:
+ *               materia_id:
+ *                 type: integer
+ *                 example: 1
+ *               curriculum:
+ *                 type: string
+ *                 example: Experiencia en programacion web y bases de datos.
+ *     responses:
+ *       201:
+ *         description: Perfil de asesor creado (pendiente de examen), retorna un token nuevo con ambos roles
+ */
+router.post('/solicitar-asesor', controller.solicitarPerfilAsesor);
 module.exports = router;

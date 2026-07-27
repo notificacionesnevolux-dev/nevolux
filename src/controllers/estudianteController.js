@@ -29,6 +29,17 @@ async function buscarAsesores(req, res, next) {
   } catch (err) { next(err); }
 }
 
+async function solicitarPerfilAsesor(req, res, next) {
+  try {
+    const resultado = await estudianteService.solicitarPerfilAsesor(req.usuario.id, req.body);
+    res.status(201).json({
+      ok: true,
+      mensaje: 'Perfil de asesor creado. Debes presentar el examen de certificacion antes de poder cambiar a modo asesor.',
+      data: resultado
+    });
+  } catch (err) { next(err); }
+}
+
 async function subirFoto(req, res, next) {
   try {
     if (!req.file) throw new (require('../utils/AppError'))('No se recibio ninguna imagen.', 400);
@@ -38,4 +49,4 @@ async function subirFoto(req, res, next) {
   } catch (err) { next(err); }
 }
 
-module.exports = { miPerfil, actualizarPerfil, cambiarPassword, buscarAsesores, subirFoto };
+module.exports = { miPerfil, actualizarPerfil, cambiarPassword, buscarAsesores, subirFoto, solicitarPerfilAsesor };

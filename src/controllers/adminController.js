@@ -1,5 +1,6 @@
 // src/controllers/adminController.js
 const adminService = require('../services/adminService');
+const chatService = require('../services/chatService');
 
 async function listarEstudiantes(req, res, next) {
   try {
@@ -57,6 +58,20 @@ async function detalleIntentoAsesor(req, res, next) {
   } catch (err) { next(err); }
 }
 
+async function listarSolicitudesUsuario(req, res, next) {
+  try {
+    const data = await adminService.listarSolicitudesDeUsuario(req.params.usuarioId);
+    res.json({ ok: true, data });
+  } catch (err) { next(err); }
+}
+
+async function verChatAdmin(req, res, next) {
+  try {
+    const data = await chatService.listarMensajesAdmin(req.params.solicitudId);
+    res.json({ ok: true, data });
+  } catch (err) { next(err); }
+}
+
 module.exports = {
   listarEstudiantes,
   listarAsesores,
@@ -66,4 +81,6 @@ module.exports = {
   editarAsesor,
   revisarSolicitudAsesor,
   detalleIntentoAsesor,
+  listarSolicitudesUsuario,
+  verChatAdmin,
 };

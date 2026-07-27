@@ -196,4 +196,39 @@ router.put('/asesor-materia/:asesorMateriaId/revisar', controller.revisarSolicit
  */
 router.get('/asesor-materia/:asesorMateriaId/intento', controller.detalleIntentoAsesor);
 
+/**
+ * @swagger
+ * /api/admin/usuarios/{usuarioId}/solicitudes:
+ *   get:
+ *     summary: Listar todas las solicitudes/asesorias de un estudiante o asesor (incluye archivadas), para revision del administrador
+ *     tags: [Administrador]
+ *     security: [{ bearerAuth: [] }]
+ *     parameters:
+ *       - in: path
+ *         name: usuarioId
+ *         required: true
+ *         description: id del usuario (estudiante o asesor)
+ *         schema: { type: integer }
+ *     responses:
+ *       200: { description: OK }
+ */
+router.get('/usuarios/:usuarioId/solicitudes', controller.listarSolicitudesUsuario);
+
+/**
+ * @swagger
+ * /api/admin/chat/{solicitudId}/mensajes:
+ *   get:
+ *     summary: Ver los mensajes del chat de cualquier solicitud (moderacion, ej. ante una queja)
+ *     tags: [Administrador]
+ *     security: [{ bearerAuth: [] }]
+ *     parameters:
+ *       - in: path
+ *         name: solicitudId
+ *         required: true
+ *         schema: { type: integer }
+ *     responses:
+ *       200: { description: OK }
+ */
+router.get('/chat/:solicitudId/mensajes', controller.verChatAdmin);
+
 module.exports = router;

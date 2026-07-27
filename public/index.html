@@ -116,6 +116,9 @@
         const rol = usuario.rol || payload.rol || claims.rol || claims.role;
         const nombre = usuario.nombre || payload.nombre || claims.nombre;
         const id = usuario.id || payload.id || claims.id || claims.sub;
+        // Un asesor puede tener también perfil de estudiante en la misma
+        // cuenta (doble rol); `roles` trae todos los perfiles disponibles.
+        const roles = usuario.roles || payload.roles || claims.roles || [rol];
 
         if (!rol) {
           showMsg("No se pudo determinar el rol del usuario. Revisa la respuesta del backend en la consola.", "error");
@@ -123,7 +126,7 @@
           return;
         }
 
-        setSession({ token, rol, nombre, id });
+        setSession({ token, rol, roles, nombre, id });
         window.location.href = `dashboard-${rol}.html`;
       } catch (err) {
         showMsg(err.message, "error");

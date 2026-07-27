@@ -33,7 +33,11 @@ async function cargarEstudiantes() {
 function filtrarEstudiantes(texto) {
   const q = (texto || "").trim().toLowerCase();
   if (!q) return estudiantesCache;
-  return estudiantesCache.filter((u) => (u.matricula || "").toLowerCase().includes(q));
+  return estudiantesCache.filter((u) => {
+    const matricula = (u.matricula || "").toLowerCase();
+    const nombreCompleto = [u.nombre, u.apellido_paterno, u.apellido_materno].filter(Boolean).join(" ").toLowerCase();
+    return matricula.includes(q) || nombreCompleto.includes(q);
+  });
 }
 
 function renderEstudiantes(lista) {
@@ -134,7 +138,11 @@ async function cargarAsesores() {
 function filtrarAsesores(texto) {
   const q = (texto || "").trim().toLowerCase();
   if (!q) return asesoresCache;
-  return asesoresCache.filter((u) => (u.matricula || "").toLowerCase().includes(q));
+  return asesoresCache.filter((u) => {
+    const matricula = (u.matricula || "").toLowerCase();
+    const nombreCompleto = [u.nombre, u.apellido_paterno, u.apellido_materno].filter(Boolean).join(" ").toLowerCase();
+    return matricula.includes(q) || nombreCompleto.includes(q);
+  });
 }
 
 function renderAsesores(lista) {
@@ -284,6 +292,8 @@ async function restablecerPassword(id) {
 // ---------- quejas y sugerencias ----------
 let mostrarArchivadas = false;
 
+let quejasUsuariosNombres = {};
+
 async function cargarQuejas() {
   const tbody = document.querySelector("#tabla-quejas tbody");
   const empty = document.getElementById("quejas-empty");
@@ -297,6 +307,7 @@ async function cargarQuejas() {
     }
     empty.classList.add("hidden");
     lista.forEach((q) => {
+      quejasUsuariosNombres[q.usuario_id] = [q.usuario?.nombre, q.usuario?.apellido_paterno].filter(Boolean).join(" ") || "este usuario";
       const tr = document.createElement("tr");
       if (q.archivado) tr.style.opacity = "0.6";
       const botonArchivar = q.archivado
@@ -312,6 +323,7 @@ async function cargarQuejas() {
               ? ""
               : `<button class="btn btn-primary" style="padding:0.35rem 0.8rem; font-size:0.78rem;" onclick="responderQueja(${q.id})">Responder</button>`
           }
+          <button class="btn btn-ghost" style="padding:0.35rem 0.8rem; font-size:0.78rem;" onclick="verConversacionesUsuario(${q.usuario_id})">Ver conversaciones</button>
           ${botonArchivar}
         </td>`;
       tbody.appendChild(tr);
@@ -440,4 +452,74 @@ async function verComentariosAsesorAdmin(asesorId) {
 
 document.getElementById("modal-comentarios-admin-cerrar").addEventListener("click", () => {
   document.getElementById("modal-comentarios-admin").style.display = "none";
+});
+// ---------- moderacion: conversaciones de un usuario (por queja) ----------
+async function verConversacionesUsuario(usuarioId) {
+  const modal = document.getElementById("modal-conversaciones-usuario");
+  const titulo = document.getElementById("modal-conversaciones-titulo");
+  const lista = document.getElementById("modal-conversaciones-lista");
+  const nombre = quejasUsuariosNombres[usuarioId] || "este usuario";
+  titulo.textContent = `Conversaciones de ${nombre}`;
+  lista.innerHTML = "Cargando...";
+  modal.style.display = "flex";
+  try {
+    const solicitudes = await apiFetch(ENDPOINTS.adminSolicitudesUsuario(usuarioId));
+    const datos = Array.isArray(solicitudes) ? solicitudes : solicitudes.solicitudes || [];
+    if (datos.length === 0) {
+      lista.innerHTML = `<p style="color:var(--text-muted);">Este usuario no tiene ninguna solicitud registrada.</p>`;
+      return;
+    }
+    lista.innerHTML = datos
+      .map((s) => {
+        const contraparte = s.asesor?.nombre ?? s.estudiante?.nombre ?? "—";
+        return `
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:0.6rem 0; border-bottom:1px solid rgba(255,255,255,0.08);">
+          <div>
+            <strong>${s.materia?.nombre ?? "Materia"}</strong>
+            <p style="margin:0.2rem 0 0; color:var(--text-muted); font-size:0.82rem;">Con ${contraparte} · ${s.estado ?? s.estatus}</p>
+          </div>
+          <button class="btn btn-ghost" style="padding:0.35rem 0.8rem; font-size:0.78rem;" onclick="verChatAdmin(${s.id})">Ver chat</button>
+        </div>`;
+      })
+      .join("");
+  } catch (err) {
+    lista.innerHTML = `<p style="color:var(--text-muted);">${err.message}</p>`;
+  }
+}
+
+// El chat se muestra siempre en modo solo lectura para el admin: no hay
+// caja de texto ni boton de enviar, solo el historial de mensajes.
+async function verChatAdmin(solicitudId) {
+  const modal = document.getElementById("modal-chat-admin");
+  const cont = document.getElementById("chat-admin-messages");
+  cont.innerHTML = "Cargando...";
+  modal.style.display = "flex";
+  try {
+    const mensajes = await apiFetch(ENDPOINTS.adminChatMensajes(solicitudId));
+    const lista = Array.isArray(mensajes) ? mensajes : mensajes.mensajes || [];
+    if (lista.length === 0) {
+      cont.innerHTML = `<p style="color:var(--text-muted);">Todavía no hay mensajes en esta conversación.</p>`;
+      return;
+    }
+    cont.innerHTML = lista
+      .map((m) => {
+        const nombreEmisor = [m.nombre, m.apellido_paterno].filter(Boolean).join(" ") || "Usuario";
+        return `
+        <div>
+          <div style="font-size:0.72rem; color:var(--text-muted); margin-bottom:0.15rem;">${nombreEmisor}</div>
+          <div class="chat-msg theirs">${m.texto}</div>
+        </div>`;
+      })
+      .join("");
+  } catch (err) {
+    cont.innerHTML = `<p style="color:var(--text-muted);">${err.message}</p>`;
+  }
+}
+
+document.getElementById("modal-conversaciones-cerrar").addEventListener("click", () => {
+  document.getElementById("modal-conversaciones-usuario").style.display = "none";
+});
+
+document.getElementById("modal-chat-admin-cerrar").addEventListener("click", () => {
+  document.getElementById("modal-chat-admin").style.display = "none";
 });
