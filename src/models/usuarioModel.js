@@ -54,6 +54,27 @@ async function eliminar(id) {
   await pool.query('DELETE FROM usuarios WHERE id = ?', [id]);
 }
 
+// Bloqueo total: mientras activo=0, authService.login ya rechaza el inicio
+// de sesion de esta cuenta. deshabilitado_en guarda desde cuando, para poder
+// mostrarle al admin cuanto tiempo lleva inactiva.
+async function deshabilitar(id) {
+  await pool.query('UPDATE usuarios SET activo = 0, deshabilitado_en = NOW() WHERE id = ?', [id]);
+}
+
+async function habilitar(id) {
+  await pool.query('UPDATE usuarios SET activo = 1, deshabilitado_en = NULL WHERE id = ?', [id]);
+}
+
+// Todas las cuentas actualmente deshabilitadas (estudiante o asesor, sin
+// distincion), mas recientes primero, para la vista de admin.
+async function listarDeshabilitados() {
+  const [rows] = await pool.query(
+    `SELECT id, nombre, apellido_paterno, apellido_materno, correo, rol, deshabilitado_en
+     FROM usuarios WHERE activo = 0 ORDER BY deshabilitado_en DESC`
+  );
+  return rows;
+}
+
 async function listarPorRol(rol) {
   const [rows] = await pool.query('SELECT id, nombre, apellido_paterno, apellido_materno, correo, activo, creado_en FROM usuarios WHERE rol = ?', [rol]);
   return rows;
@@ -61,5 +82,6 @@ async function listarPorRol(rol) {
 
 module.exports = {
   crear, buscarPorCorreo, buscarPorId, actualizarDatos, actualizarPassword, eliminar, listarPorRol,
-  guardarTokenReset, buscarPorTokenReset, limpiarTokenReset
+  guardarTokenReset, buscarPorTokenReset, limpiarTokenReset,
+  deshabilitar, habilitar, listarDeshabilitados
 };

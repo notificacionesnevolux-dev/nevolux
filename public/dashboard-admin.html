@@ -10,10 +10,26 @@
   <div class="app-shell">
     <aside class="sidebar">
       <div class="brand">nevo<span style="color:var(--accent)">lux</span></div>
+
+      <div style="position:relative; margin: 0.8rem 0 1rem;">
+        <button id="btn-notificaciones" class="btn btn-ghost" style="width:100%; display:flex; align-items:center; justify-content:space-between; padding:0.6rem 0.9rem;">
+          <span>🔔 Notificaciones</span>
+          <span id="notif-badge" class="badge badge-block hidden" style="margin-left:0.5rem;">0</span>
+        </button>
+        <div id="notif-panel" class="card hidden" style="position:absolute; top:110%; left:0; width:280px; max-height:320px; overflow-y:auto; z-index:50;">
+          <div style="display:flex; align-items:center; justify-content:space-between; padding:0.2rem 0.2rem 0.5rem; border-bottom:1px solid rgba(255,255,255,0.08); margin-bottom:0.3rem;">
+            <span style="font-size:0.72rem; color:var(--text-muted);">Notificaciones</span>
+            <button id="notif-borrar-todas" class="btn btn-ghost" style="font-size:0.7rem; padding:0.2rem 0.55rem;">Borrar todas</button>
+          </div>
+          <div id="notif-lista"></div>
+        </div>
+      </div>
+
       <div class="nav-group">
         <div class="nav-item active" data-view="estudiantes">Estudiantes</div>
         <div class="nav-item" data-view="asesores">Asesores</div>
         <div class="nav-item" data-view="quejas">Quejas y sugerencias</div>
+        <div class="nav-item" data-view="deshabilitadas">Cuentas deshabilitadas</div>
       </div>
       <div class="session-box">
         <span class="who" id="session-nombre">—</span>
@@ -30,7 +46,7 @@
         <div class="main-header">
           <div>
             <span class="eyebrow">Cuentas</span>
-            <h1>Estudiantes</h1>
+            <h1>Estudiantes <span id="estudiantes-total" class="badge badge-block" style="font-size:0.7rem; vertical-align:middle; margin-left:0.4rem;">0</span></h1>
           </div>
           <div>
             <input type="text" id="buscador-matricula" placeholder="Buscar por nombre o matrícula..." style="min-width:220px;" />
@@ -50,7 +66,7 @@
         <div class="main-header">
           <div>
             <span class="eyebrow">Cuentas y postulaciones</span>
-            <h1>Asesores</h1>
+            <h1>Asesores <span id="asesores-total" class="badge badge-block" style="font-size:0.7rem; vertical-align:middle; margin-left:0.4rem;">0</span></h1>
           </div>
           <div>
             <input type="text" id="buscador-matricula-asesor" placeholder="Buscar por nombre o matrícula..." style="min-width:220px;" />
@@ -86,6 +102,26 @@
             <tbody></tbody>
           </table>
           <div class="empty-state hidden" id="quejas-empty">No hay quejas ni sugerencias por ahora.</div>
+        </div>
+      </section>
+
+      <!-- Vista: cuentas deshabilitadas -->
+      <section id="view-deshabilitadas" class="hidden">
+        <div class="main-header">
+          <div>
+            <span class="eyebrow">Cuentas</span>
+            <h1>Cuentas deshabilitadas</h1>
+          </div>
+        </div>
+        <p style="color:var(--text-muted); font-size:0.8rem; margin:0.4rem 0 1rem;">
+          Estas cuentas no pueden iniciar sesión hasta que las vuelvas a habilitar.
+        </p>
+        <div class="card">
+          <table id="tabla-deshabilitadas">
+            <thead><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Tiempo inactiva</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <div class="empty-state hidden" id="deshabilitadas-empty">No hay cuentas deshabilitadas por el momento.</div>
         </div>
       </section>
     </main>
@@ -132,6 +168,8 @@
             </select>
           </div>
         </div>
+        <label for="ee-fecha-nacimiento">Fecha de nacimiento</label>
+        <input type="date" id="ee-fecha-nacimiento" />
         <div class="form-msg" id="editar-estudiante-msg"></div>
         <button type="submit" class="btn btn-primary" style="width:100%; margin-top:1rem;">Guardar cambios</button>
       </form>
@@ -168,6 +206,8 @@
             </select>
           </div>
         </div>
+        <label for="ea-fecha-nacimiento">Fecha de nacimiento</label>
+        <input type="date" id="ea-fecha-nacimiento" />
         <label for="ea-curriculum">Currículum</label>
         <textarea id="ea-curriculum" rows="4"></textarea>
         <div class="form-msg" id="editar-asesor-msg"></div>
@@ -207,6 +247,7 @@
   </div>
 
   <script src="js/api.js"></script>
+  <script src="js/notificaciones.js"></script>
   <script src="js/admin.js"></script>
 </body>
 </html>

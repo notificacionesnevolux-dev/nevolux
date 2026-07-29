@@ -2,6 +2,7 @@
 const AppError = require('../utils/AppError');
 const solicitudModel = require('../models/solicitudModel');
 const mensajeModel = require('../models/mensajeModel');
+const quejaModel = require('../models/quejaModel');
 
 async function verificarParticipante(solicitud, usuarioId, rol) {
   // Aqui solicitud.estudiante_id/asesor_id son IDs de las tablas estudiantes/asesores,
@@ -34,12 +35,20 @@ async function listarMensajes(solicitudId, rolPropietarioId, rol) {
   return mensajeModel.listarPorSolicitud(solicitudId);
 }
 
-// Para el administrador: ve los mensajes de cualquier solicitud, sin
-// importar si es participante ni si alguno de los dos ya la archivo. Solo
-// se usa desde rutas protegidas con verificarAdmin.
+// Para el administrador: ve los mensajes de una solicitud, sin importar si
+// es participante ni si alguno de los dos ya la archivo. Solo se usa desde
+// rutas protegidas con verificarAdmin. IMPORTANTE: el admin solo puede
+// revisar una conversacion si fue reportada mediante una queja -- no tiene
+// acceso libre a cualquier chat, solo a los que tienen un reporte real.
 async function listarMensajesAdmin(solicitudId) {
   const solicitud = await solicitudModel.buscarPorId(solicitudId);
   if (!solicitud) throw new AppError('Conversacion no encontrada.', 404);
+
+  const tieneQueja = await quejaModel.existeQuejaPorSolicitud(solicitudId);
+  if (!tieneQueja) {
+    throw new AppError('Esta conversacion no tiene ninguna queja asociada. Solo se pueden revisar chats reportados.', 403);
+  }
+
   return mensajeModel.listarPorSolicitud(solicitudId);
 }
 

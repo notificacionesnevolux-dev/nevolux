@@ -29,4 +29,18 @@ async function marcarTodasLeidas(req, res, next) {
   } catch (err) { next(err); }
 }
 
-module.exports = { listar, noLeidas, marcarLeida, marcarTodasLeidas };
+async function eliminar(req, res, next) {
+  try {
+    await notificacionModel.eliminar(req.params.id, req.usuario.id);
+    res.json({ ok: true });
+  } catch (err) { next(err); }
+}
+
+async function eliminarTodas(req, res, next) {
+  try {
+    await notificacionModel.eliminarTodas(req.usuario.id);
+    res.json({ ok: true });
+  } catch (err) { next(err); }
+}
+
+module.exports = { listar, noLeidas, marcarLeida, marcarTodasLeidas, eliminar, eliminarTodas };

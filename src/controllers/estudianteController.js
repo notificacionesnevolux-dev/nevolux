@@ -24,7 +24,7 @@ async function cambiarPassword(req, res, next) {
 
 async function buscarAsesores(req, res, next) {
   try {
-    const asesores = await estudianteService.buscarAsesoresPorMateria(req.params.materiaId);
+    const asesores = await estudianteService.buscarAsesoresPorMateria(req.params.materiaId, req.usuario.id);
     res.json({ ok: true, data: asesores });
   } catch (err) { next(err); }
 }

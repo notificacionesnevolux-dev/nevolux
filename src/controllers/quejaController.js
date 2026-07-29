@@ -3,7 +3,7 @@ const quejaService = require('../services/quejaService');
 
 async function crear(req, res, next) {
   try {
-    const id = await quejaService.crearQueja(req.usuario.id, req.body.tipo, req.body.mensaje);
+    const id = await quejaService.crearQueja(req.usuario.id, req.body.tipo, req.body.mensaje, req.body.solicitud_id ?? null);
     res.status(201).json({ ok: true, mensaje: 'Tu mensaje fue enviado al administrador.', data: { id } });
   } catch (err) { next(err); }
 }

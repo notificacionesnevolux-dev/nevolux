@@ -41,15 +41,25 @@ async function actualizar(id, campos) {
 }
 
 // Buscar asesores aprobados que impartan una materia (para el buscador del estudiante)
-async function buscarPorMateria(materiaId) {
+// excluirUsuarioId: id del usuario que esta buscando (usuarios.id). Si con esa
+// cuenta tambien existe un perfil de asesor (doble rol), no debe aparecer en
+// su propia lista de resultados ni poder auto-solicitarse asesoria.
+async function buscarPorMateria(materiaId, excluirUsuarioId) {
+  const params = [materiaId];
+  let filtroExclusion = '';
+  if (excluirUsuarioId) {
+    filtroExclusion = 'AND a.usuario_id != ?';
+    params.push(excluirUsuarioId);
+  }
+
   const [rows] = await pool.query(
-    `SELECT a.id AS asesor_id, a.curriculum, a.carrera, a.cuatrimestre, u.nombre, u.apellido_paterno, u.apellido_materno, u.foto_perfil, am.estatus,
+    `SELECT a.id AS asesor_id, a.usuario_id, a.curriculum, a.carrera, a.cuatrimestre, u.nombre, u.apellido_paterno, u.apellido_materno, u.foto_perfil, am.estatus,
             COALESCE(cal.promedio, 0) AS calificacion_promedio,
             COALESCE(cal.total, 0) AS calificacion_total,
             (
               SELECT GROUP_CONCAT(
                 CONCAT(UPPER(LEFT(h.dia_semana,1)), LOWER(SUBSTRING(h.dia_semana,2)), ' ',
-                       TIME_FORMAT(h.hora_inicio, '%H:%i'), '-', TIME_FORMAT(h.hora_fin, '%H:%i'))
+                       TRIM(LEADING '0' FROM TIME_FORMAT(h.hora_inicio, '%h:%i %p')), '-', TRIM(LEADING '0' FROM TIME_FORMAT(h.hora_fin, '%h:%i %p')))
                 ORDER BY FIELD(h.dia_semana,'lunes','martes','miercoles','jueves','viernes','sabado','domingo'), h.hora_inicio
                 SEPARATOR ' | '
               )
@@ -62,10 +72,26 @@ async function buscarPorMateria(materiaId) {
        SELECT asesor_id, AVG(estrellas) AS promedio, COUNT(*) AS total
        FROM calificaciones GROUP BY asesor_id
      ) cal ON cal.asesor_id = a.id
-     WHERE am.materia_id = ? AND am.estatus = 'aprobado'`,
-    [materiaId]
+     WHERE am.materia_id = ? AND am.estatus = 'aprobado' ${filtroExclusion}`,
+    params
   );
   return rows;
 }
 
-module.exports = { crear, buscarPorUsuarioId, buscarPorId, buscarPorMatricula, actualizarEstatusGeneral, actualizar, buscarPorMateria };
+// Todos los perfiles de asesor que existen, sin importar cual sea el rol
+// "principal" del usuario en la tabla usuarios (un estudiante tambien puede
+// tener perfil de asesor en la misma cuenta). El panel de admin debe listar
+// por existencia del perfil, no por usuarios.rol.
+async function listarTodos() {
+  const [rows] = await pool.query(
+    `SELECT a.*, u.nombre, u.apellido_paterno, u.apellido_materno, u.correo, u.foto_perfil, u.fecha_nacimiento, u.activo, u.creado_en
+     FROM asesores a JOIN usuarios u ON u.id = a.usuario_id
+     ORDER BY u.creado_en DESC`
+  );
+  return rows;
+}
+
+module.exports = {
+  crear, buscarPorUsuarioId, buscarPorId, buscarPorMatricula, actualizarEstatusGeneral, actualizar,
+  buscarPorMateria, listarTodos
+};

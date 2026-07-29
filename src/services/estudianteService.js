@@ -68,8 +68,11 @@ async function cambiarPassword(usuarioId, passwordActual, passwordNueva) {
 }
 
 // Buscador de asesores por materia (lo usa el estudiante para elegir a quien pedir asesoria)
-async function buscarAsesoresPorMateria(materiaId) {
-  return asesorModel.buscarPorMateria(materiaId);
+// usuarioId: id del usuario que esta buscando. Se excluye a si mismo de los
+// resultados por si tiene doble rol (estudiante + asesor de esa materia),
+// para que no aparezca en su propia lista ni pueda auto-solicitarse.
+async function buscarAsesoresPorMateria(materiaId, usuarioId) {
+  return asesorModel.buscarPorMateria(materiaId, usuarioId);
 }
 
 /**

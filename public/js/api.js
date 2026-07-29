@@ -48,6 +48,8 @@ const ENDPOINTS = {
   desarchivarSolicitudEstudiante: (id) => `/solicitudes/${id}/desarchivar-estudiante`,
   misSolicitudesArchivadasEstudiante: "/solicitudes/estudiante/archivadas",
   misSolicitudesArchivadasAsesor: "/solicitudes/asesor/archivadas",
+  eliminarSolicitudEstudiante: (id) => `/solicitudes/${id}/estudiante`,
+  eliminarSolicitudAsesor: (id) => `/solicitudes/${id}/asesor`,
 
   // asesorías activas
   finalizarAsesoria: (solicitudId) => `/asesorias/${solicitudId}/finalizar`,
@@ -78,6 +80,8 @@ const ENDPOINTS = {
   notificacionesNoLeidas: "/notificaciones/no-leidas",
   marcarNotificacionLeida: (id) => `/notificaciones/${id}/leer`,
   marcarTodasNotificacionesLeidas: "/notificaciones/leer-todas",
+  eliminarNotificacion: (id) => `/notificaciones/${id}`,
+  eliminarTodasNotificaciones: "/notificaciones/eliminar-todas",
 
   // admin
   adminEstudiantes: "/admin/estudiantes",
@@ -86,8 +90,13 @@ const ENDPOINTS = {
   adminEditarAsesor: (id) => `/admin/asesores/${id}`,
   adminEliminarCuenta: (id) => `/admin/cuentas/${id}`,
   adminRestablecerPassword: (id) => `/admin/cuentas/${id}/password`,
+  adminDeshabilitarCuenta: (id) => `/admin/cuentas/${id}/deshabilitar`,
+  adminHabilitarCuenta: (id) => `/admin/cuentas/${id}/habilitar`,
+  adminCuentasDeshabilitadas: "/admin/cuentas/deshabilitadas",
   adminRevisarAsesorMateria: (asesorMateriaId) => `/admin/asesor-materia/${asesorMateriaId}/revisar`,
   adminDetalleIntento: (asesorMateriaId) => `/admin/asesor-materia/${asesorMateriaId}/intento`,
+  adminSolicitudesUsuario: (usuarioId) => `/admin/usuarios/${usuarioId}/solicitudes`,
+  adminChatMensajes: (solicitudId) => `/admin/chat/${solicitudId}/mensajes`,
 };
 
 function getSession() {
@@ -125,6 +134,12 @@ async function apiFetch(path, { method = "GET", body, auth = true } = {}) {
   if (auth) {
     const session = getSession();
     if (session && session.token) headers["Authorization"] = `Bearer ${session.token}`;
+    // El JWT trae el rol "original" de registro y no cambia al usar el boton
+    // de "Cambiar a modo asesor/estudiante" (eso solo actualiza session.rol
+    // en localStorage). Mandamos aqui el modo activo para que el backend
+    // sepa en que dashboard esta la persona ahora mismo, no solo con que
+    // rol se registro originalmente.
+    if (session && session.rol) headers["X-Rol-Activo"] = session.rol;
   }
 
   let res;
@@ -181,6 +196,7 @@ async function apiUpload(path, file, campo = "foto") {
   const headers = {};
   const session = getSession();
   if (session && session.token) headers["Authorization"] = `Bearer ${session.token}`;
+  if (session && session.rol) headers["X-Rol-Activo"] = session.rol;
   // OJO: no se pone "Content-Type" a mano; el navegador arma el boundary
   // correcto de multipart/form-data solo si lo dejamos que lo haga él.
 

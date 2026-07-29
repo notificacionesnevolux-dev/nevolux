@@ -190,4 +190,36 @@ router.get('/estudiante/archivadas', verificarEstudiante, controller.misSolicitu
  *       200: { description: OK }
  */
 router.get('/asesor/archivadas', verificarAsesor, controller.misSolicitudesArchivadasAsesor);
+/**
+ * @swagger
+ * /api/solicitudes/{id}/estudiante:
+ *   delete:
+ *     summary: Eliminar un chat del historial del estudiante (no afecta la vista del asesor)
+ *     tags: [Solicitudes]
+ *     security: [{ bearerAuth: [] }]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: integer }
+ *     responses:
+ *       200: { description: OK }
+ */
+router.delete('/:id/estudiante', verificarEstudiante, controller.eliminarEstudiante);
+/**
+ * @swagger
+ * /api/solicitudes/{id}/asesor:
+ *   delete:
+ *     summary: Eliminar un chat del historial del asesor (no afecta la vista del estudiante)
+ *     tags: [Solicitudes]
+ *     security: [{ bearerAuth: [] }]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: integer }
+ *     responses:
+ *       200: { description: OK }
+ */
+router.delete('/:id/asesor', verificarAsesor, controller.eliminarAsesor);
 module.exports = router;

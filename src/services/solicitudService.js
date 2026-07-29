@@ -15,6 +15,19 @@ async function crearSolicitud(estudianteId, asesorId, materiaId) {
   if (!relacion || relacion.estatus !== 'aprobado') {
     throw new AppError('Ese asesor no esta aprobado para impartir esta materia.', 400);
   }
+
+  // No permitir mandar otra solicitud al mismo asesor/materia mientras ya
+  // hay una pendiente de respuesta, o una aceptada (asesoria en curso).
+  // Solo se puede volver a solicitar si la anterior quedo rechazada,
+  // finalizada o cancelada.
+  const activa = await solicitudModel.buscarActiva(estudianteId, asesorId, materiaId);
+  if (activa) {
+    const mensaje = activa.estatus === 'aceptada'
+      ? 'Ya tienes una asesoria en curso con este asesor para esta materia.'
+      : 'Ya tienes una solicitud pendiente con este asesor para esta materia.';
+    throw new AppError(mensaje, 400);
+  }
+
   const id = await solicitudModel.crear(estudianteId, asesorId, materiaId);
 
   // Notificar al asesor (campana + correo), sin tumbar el flujo si algo falla aqui
@@ -28,7 +41,7 @@ async function crearSolicitud(estudianteId, asesorId, materiaId) {
     const nombreEstudiante = estudiante ? estudiante.nombre : 'Un estudiante';
     const mensaje = `${nombreEstudiante} solicito una asesoria de ${materia.nombre}.`;
 
-    await notificacionModel.crear(usuarioAsesor.id, 'nueva_solicitud', mensaje);
+    await notificacionModel.crear(usuarioAsesor.id, 'nueva_solicitud', mensaje, id);
     await mailService.notificarNuevaSolicitud(usuarioAsesor.correo, nombreEstudiante, materia.nombre);
   } catch (err) {
     console.error('[NOTIFICACIONES] No se pudo notificar la nueva solicitud:', err.message);
@@ -67,7 +80,7 @@ async function responderSolicitud(asesorId, solicitudId, aceptar) {
         materiaModel.buscarPorId(solicitud.materia_id),
       ]);
       const mensaje = `Tu solicitud de ${materia.nombre} con ${usuarioAsesor.nombre} fue aceptada.`;
-      await notificacionModel.crear(estudiante.usuario_id, 'solicitud_aceptada', mensaje);
+      await notificacionModel.crear(estudiante.usuario_id, 'solicitud_aceptada', mensaje, solicitudId);
       await mailService.notificarSolicitudAceptada(estudiante.correo, usuarioAsesor.nombre, materia.nombre);
     } catch (err) {
       console.error('[NOTIFICACIONES] No se pudo notificar la solicitud aceptada:', err.message);
@@ -84,7 +97,7 @@ async function responderSolicitud(asesorId, solicitudId, aceptar) {
       materiaModel.buscarPorId(solicitud.materia_id),
     ]);
     const mensaje = `Tu solicitud de ${materia.nombre} fue rechazada.`;
-    await notificacionModel.crear(estudiante.usuario_id, 'solicitud_rechazada', mensaje);
+    await notificacionModel.crear(estudiante.usuario_id, 'solicitud_rechazada', mensaje, solicitudId);
     await mailService.notificarSolicitudRechazada(estudiante.correo, materia.nombre);
   } catch (err) {
     console.error('[NOTIFICACIONES] No se pudo notificar la solicitud rechazada:', err.message);
@@ -139,6 +152,22 @@ async function desarchivarParaEstudiante(estudianteId, solicitudId) {
   await solicitudModel.desarchivarParaEstudiante(solicitudId);
 }
 
+async function eliminarParaEstudiante(estudianteId, solicitudId) {
+  const solicitud = await solicitudModel.buscarPorId(solicitudId);
+  if (!solicitud || solicitud.estudiante_id !== estudianteId) {
+    throw new AppError('Solicitud no encontrada.', 404);
+  }
+  await solicitudModel.eliminarParaEstudiante(solicitudId);
+}
+
+async function eliminarParaAsesor(asesorId, solicitudId) {
+  const solicitud = await solicitudModel.buscarPorId(solicitudId);
+  if (!solicitud || solicitud.asesor_id !== asesorId) {
+    throw new AppError('Solicitud no encontrada.', 404);
+  }
+  await solicitudModel.eliminarParaAsesor(solicitudId);
+}
+
 async function listarArchivadasPorEstudiante(estudianteId) {
   return solicitudModel.listarArchivadasPorEstudiante(estudianteId);
 }
@@ -159,4 +188,6 @@ module.exports = {
   desarchivarParaEstudiante,
   listarArchivadasPorEstudiante,
   listarArchivadasPorAsesor,
+  eliminarParaEstudiante,
+  eliminarParaAsesor,
 };

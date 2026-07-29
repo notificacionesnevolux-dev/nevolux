@@ -10,39 +10,28 @@ const preguntaModel = require('../models/preguntaModel');
 const calificacionModel = require('../models/calificacionModel');
 const solicitudModel = require('../models/solicitudModel');
 
+// Lista todos los perfiles de estudiante que existen (tabla estudiantes),
+// sin importar cual sea el rol "principal" del usuario en usuarios.rol.
+// Esto es necesario porque un usuario puede tener doble rol (ej. se registro
+// como asesor y luego pidio tambien perfil de estudiante): su usuarios.rol
+// sigue siendo 'asesor', pero si tiene fila en estudiantes debe aparecer aqui.
 async function listarEstudiantes() {
-  const usuarios = await usuarioModel.listarPorRol('estudiante');
-  return Promise.all(
-    usuarios.map(async (u) => {
-      const estudiante = await estudianteModel.buscarPorUsuarioId(u.id);
-      return {
-        ...u,
-        matricula: estudiante ? estudiante.matricula : null,
-        cuatrimestre: estudiante ? estudiante.cuatrimestre : null,
-        carrera: estudiante ? estudiante.carrera : null,
-      };
-    })
-  );
+  return estudianteModel.listarTodos();
 }
 
+// Mismo criterio que listarEstudiantes, pero para la tabla asesores.
 async function listarAsesores() {
-  const usuarios = await usuarioModel.listarPorRol('asesor');
+  const asesores = await asesorModel.listarTodos();
   return Promise.all(
-    usuarios.map(async (u) => {
-      const asesor = await asesorModel.buscarPorUsuarioId(u.id);
-      const materias = asesor ? await asesorMateriaModel.listarPorAsesor(asesor.id) : [];
-      const calificacion = asesor ? await calificacionModel.promedioPorAsesor(asesor.id) : { promedio: 0, total: 0 };
+    asesores.map(async (a) => {
+      const materias = await asesorMateriaModel.listarPorAsesor(a.id);
+      const calificacion = await calificacionModel.promedioPorAsesor(a.id);
       return {
-        ...u,
-        asesor_id: asesor ? asesor.id : null,
-        matricula: asesor ? asesor.matricula : null,
-        cuatrimestre: asesor ? asesor.cuatrimestre : null,
-        carrera: asesor ? asesor.carrera : null,
-        curriculum: asesor ? asesor.curriculum : null,
-        estatus_general: asesor ? asesor.estatus_general : null,
-        materias,
+        ...a,
+        asesor_id: a.id,
         calificacion_promedio: calificacion.promedio,
         calificacion_total: calificacion.total,
+        materias,
       };
     })
   );
@@ -62,13 +51,44 @@ async function restablecerPassword(usuarioId, passwordNueva) {
   await usuarioModel.actualizarPassword(usuarioId, hash);
 }
 
+// Deshabilitar = bloqueo total: authService.login ya rechaza el inicio de
+// sesion mientras activo=0. No se puede deshabilitar al propio admin para
+// evitar quedarse fuera del sistema por accidente.
+async function deshabilitarCuenta(usuarioId) {
+  const usuario = await usuarioModel.buscarPorId(usuarioId);
+  if (!usuario) throw new AppError('Usuario no encontrado.', 404);
+  if (usuario.rol === 'admin') throw new AppError('No se puede deshabilitar la cuenta de administrador.', 403);
+  await usuarioModel.deshabilitar(usuarioId);
+}
+
+async function habilitarCuenta(usuarioId) {
+  const usuario = await usuarioModel.buscarPorId(usuarioId);
+  if (!usuario) throw new AppError('Usuario no encontrado.', 404);
+  await usuarioModel.habilitar(usuarioId);
+}
+
+// Lista de cuentas deshabilitadas + cuanto tiempo llevan asi, calculado al
+// vuelo a partir de deshabilitado_en (igual criterio que el cuatrimestre del
+// estudiante: no se guarda el numero de dias, se calcula cada vez).
+async function listarCuentasDeshabilitadas() {
+  const cuentas = await usuarioModel.listarDeshabilitados();
+  const ahoraMs = Date.now();
+  return cuentas.map((c) => {
+    let diasInactivo = null;
+    if (c.deshabilitado_en) {
+      const msTranscurridos = ahoraMs - new Date(c.deshabilitado_en).getTime();
+      diasInactivo = Math.floor(msTranscurridos / (1000 * 60 * 60 * 24));
+    }
+    return { ...c, dias_inactivo: diasInactivo };
+  });
+}
+
 // Permite al administrador corregir los datos de un estudiante (ej. nombre mal
 // capturado al registrarse). El estudiante solo puede solicitar el cambio via
 // quejas/sugerencias; el administrador es quien realmente lo aplica aqui.
 async function editarEstudiante(usuarioId, datos) {
   const usuario = await usuarioModel.buscarPorId(usuarioId);
   if (!usuario) throw new AppError('Estudiante no encontrado.', 404);
-  if (usuario.rol !== 'estudiante') throw new AppError('El usuario indicado no es un estudiante.', 400);
 
   const estudiante = await estudianteModel.buscarPorUsuarioId(usuarioId);
   if (!estudiante) throw new AppError('Estudiante no encontrado.', 404);
@@ -153,7 +173,6 @@ async function obtenerDetalleIntento(asesorMateriaId) {
 async function editarAsesor(usuarioId, datos) {
   const usuario = await usuarioModel.buscarPorId(usuarioId);
   if (!usuario) throw new AppError('Asesor no encontrado.', 404);
-  if (usuario.rol !== 'asesor') throw new AppError('El usuario indicado no es un asesor.', 400);
 
   const asesor = await asesorModel.buscarPorUsuarioId(usuarioId);
   if (!asesor) throw new AppError('Asesor no encontrado.', 404);
@@ -192,15 +211,13 @@ async function listarSolicitudesDeUsuario(usuarioId) {
   const usuario = await usuarioModel.buscarPorId(usuarioId);
   if (!usuario) throw new AppError('Usuario no encontrado.', 404);
 
-  if (usuario.rol === 'estudiante') {
-    const estudiante = await estudianteModel.buscarPorUsuarioId(usuarioId);
-    if (!estudiante) throw new AppError('Estudiante no encontrado.', 404);
+  const estudiante = await estudianteModel.buscarPorUsuarioId(usuarioId);
+  if (estudiante) {
     return solicitudModel.listarTodasPorEstudiante(estudiante.id);
   }
 
-  if (usuario.rol === 'asesor') {
-    const asesor = await asesorModel.buscarPorUsuarioId(usuarioId);
-    if (!asesor) throw new AppError('Asesor no encontrado.', 404);
+  const asesor = await asesorModel.buscarPorUsuarioId(usuarioId);
+  if (asesor) {
     return solicitudModel.listarTodasPorAsesor(asesor.id);
   }
 
@@ -217,4 +234,7 @@ module.exports = {
   revisarSolicitudAsesor,
   obtenerDetalleIntento,
   listarSolicitudesDeUsuario,
+  deshabilitarCuenta,
+  habilitarCuenta,
+  listarCuentasDeshabilitadas,
 };

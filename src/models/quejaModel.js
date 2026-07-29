@@ -1,10 +1,10 @@
 // src/models/quejaModel.js
 const pool = require('../config/db');
 
-async function crear(usuarioId, tipo, mensaje) {
+async function crear(usuarioId, tipo, mensaje, solicitudId = null) {
   const [res] = await pool.query(
-    `INSERT INTO quejas_sugerencias (usuario_id, tipo, mensaje, estatus) VALUES (?, ?, ?, 'pendiente')`,
-    [usuarioId, tipo, mensaje]
+    `INSERT INTO quejas_sugerencias (usuario_id, solicitud_id, tipo, mensaje, estatus) VALUES (?, ?, ?, ?, 'pendiente')`,
+    [usuarioId, solicitudId, tipo, mensaje]
   );
   return res.insertId;
 }
@@ -13,6 +13,7 @@ function mapQuejaConUsuario(r) {
   return {
     id: r.id,
     usuario_id: r.usuario_id,
+    solicitud_id: r.solicitud_id,
     tipo: r.tipo,
     mensaje: r.mensaje,
     estatus: r.estatus,
@@ -31,6 +32,17 @@ function mapQuejaConUsuario(r) {
       rol: r.rol
     }
   };
+}
+
+// El admin solo puede revisar los mensajes de una conversacion si esta fue
+// reportada mediante una queja. Esto evita que el administrador tenga acceso
+// libre a cualquier chat; solo puede investigar cuando hay un reporte real.
+async function existeQuejaPorSolicitud(solicitudId) {
+  const [rows] = await pool.query(
+    'SELECT 1 FROM quejas_sugerencias WHERE solicitud_id = ? LIMIT 1',
+    [solicitudId]
+  );
+  return rows.length > 0;
 }
 
 async function listarTodas(incluirArchivadas = false) {
@@ -80,4 +92,7 @@ async function responder(id, respuesta) {
   );
 }
 
-module.exports = { crear, listarTodas, listarPorUsuario, buscarPorId, responder, archivar, archivarParaUsuario, desarchivarParaUsuario };
+module.exports = {
+  crear, listarTodas, listarPorUsuario, buscarPorId, responder, archivar, archivarParaUsuario, desarchivarParaUsuario,
+  existeQuejaPorSolicitud
+};

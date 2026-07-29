@@ -17,13 +17,17 @@
           <span id="notif-badge" class="badge badge-block hidden" style="margin-left:0.5rem;">0</span>
         </button>
         <div id="notif-panel" class="card hidden" style="position:absolute; top:110%; left:0; width:280px; max-height:320px; overflow-y:auto; z-index:50;">
+          <div style="display:flex; align-items:center; justify-content:space-between; padding:0.2rem 0.2rem 0.5rem; border-bottom:1px solid rgba(255,255,255,0.08); margin-bottom:0.3rem;">
+            <span style="font-size:0.72rem; color:var(--text-muted);">Notificaciones</span>
+            <button id="notif-borrar-todas" class="btn btn-ghost" style="font-size:0.7rem; padding:0.2rem 0.55rem;">Borrar todas</button>
+          </div>
           <div id="notif-lista"></div>
         </div>
       </div>
 
       <div class="nav-group">
         <div class="nav-item active" data-view="solicitudes">Solicitudes</div>
-        <div class="nav-item" data-view="materias">Mis materias</div>
+        <div class="nav-item" data-view="materias">Mi perfil - materias</div>
         <div class="nav-item" data-view="horarios">Horarios</div>
         <div class="nav-item" data-view="examen">Examen de certificación</div>
         <div class="nav-item" data-view="comentarios">Mis comentarios</div>
@@ -98,6 +102,10 @@
           <div class="grid grid-2" style="margin-top:1rem;">
             <div><span class="eyebrow">Apellido materno</span><div id="perfil-am" style="margin-top:0.3rem;">—</div></div>
             <div><span class="eyebrow">Fecha de nacimiento</span><div id="perfil-nacimiento" style="margin-top:0.3rem;">—</div></div>
+          </div>
+          <div class="grid grid-2" style="margin-top:1rem;">
+            <div><span class="eyebrow">Cuatrimestre</span><div id="perfil-cuatrimestre" style="margin-top:0.3rem;">—</div></div>
+            <div><span class="eyebrow">Carrera</span><div id="perfil-carrera" style="margin-top:0.3rem;">—</div></div>
           </div>
         </div>
 
@@ -208,16 +216,29 @@
             <span class="eyebrow">Asesorías activas</span>
             <h1>Chat</h1>
           </div>
-          <button class="btn btn-danger hidden" id="btn-finalizar-asesoria">Finalizar asesoría</button>
         </div>
         <div class="card">
-          <label for="select-chat">Conversación</label>
-          <select id="select-chat" style="max-width:320px; margin-bottom:1rem;"></select>
-          <div class="chat-box" id="chat-box">
-            <div class="chat-messages" id="chat-messages"></div>
-            <div class="chat-input-row">
-              <input type="text" id="chat-input" placeholder="Escribe un mensaje..." />
-              <button class="btn btn-primary" id="chat-enviar">Enviar</button>
+          <div class="chat-layout" id="chat-layout">
+            <div class="chat-list-panel">
+              <div class="chat-list-header">Conversaciones</div>
+              <div class="chat-list" id="chat-list"></div>
+            </div>
+            <div class="chat-panel">
+              <div class="chat-panel-header">
+                <div class="chat-panel-title" id="chat-panel-title">—</div>
+                <div class="chat-panel-actions">
+                  <button class="btn btn-ghost" id="btn-archivar-chat">Archivar conversación</button>
+                  <button class="btn btn-ghost" id="btn-eliminar-chat">Eliminar chat</button>
+                  <button class="btn btn-danger hidden" id="btn-finalizar-asesoria">Finalizar asesoría</button>
+                </div>
+              </div>
+              <div class="chat-box" id="chat-box">
+                <div class="chat-messages" id="chat-messages"></div>
+                <div class="chat-input-row">
+                  <input type="text" id="chat-input" placeholder="Escribe un mensaje..." />
+                  <button class="btn btn-primary" id="chat-enviar">Enviar</button>
+                </div>
+              </div>
             </div>
           </div>
           <div class="empty-state hidden" id="chat-empty">

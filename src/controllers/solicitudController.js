@@ -2,11 +2,21 @@
 const solicitudService = require('../services/solicitudService');
 const estudianteService = require('../services/estudianteService');
 const asesorService = require('../services/asesorService');
+const asesorModel = require('../models/asesorModel');
 const mailService = require('../services/mailService');
+const AppError = require('../utils/AppError');
 
 async function crear(req, res, next) {
   try {
     const estudiante = await estudianteService.obtenerPerfil(req.usuario.id);
+
+    // Defensa anti-auto-solicitud: si la cuenta tambien tiene perfil de
+    // asesor (doble rol), no puede mandarse una solicitud a si misma.
+    const asesorDestino = await asesorModel.buscarPorId(req.body.asesor_id);
+    if (asesorDestino && asesorDestino.usuario_id === req.usuario.id) {
+      throw new AppError('No puedes solicitarte asesoría a ti mismo.', 400);
+    }
+
     const id = await solicitudService.crearSolicitud(estudiante.id, req.body.asesor_id, req.body.materia_id);
     res.status(201).json({ ok: true, mensaje: 'Solicitud enviada.', data: { id } });
   } catch (err) { next(err); }
@@ -97,6 +107,22 @@ async function misSolicitudesArchivadasAsesor(req, res, next) {
   } catch (err) { next(err); }
 }
 
+async function eliminarEstudiante(req, res, next) {
+  try {
+    const estudiante = await estudianteService.obtenerPerfil(req.usuario.id);
+    await solicitudService.eliminarParaEstudiante(estudiante.id, req.params.id);
+    res.json({ ok: true, mensaje: 'Chat eliminado de tu historial.' });
+  } catch (err) { next(err); }
+}
+
+async function eliminarAsesor(req, res, next) {
+  try {
+    const asesor = await asesorService.obtenerPerfil(req.usuario.id);
+    await solicitudService.eliminarParaAsesor(asesor.id, req.params.id);
+    res.json({ ok: true, mensaje: 'Chat eliminado de tu historial.' });
+  } catch (err) { next(err); }
+}
+
 module.exports = {
   crear,
   misSolicitudesEstudiante,
@@ -109,4 +135,6 @@ module.exports = {
   desarchivarEstudiante,
   misSolicitudesArchivadasEstudiante,
   misSolicitudesArchivadasAsesor,
+  eliminarEstudiante,
+  eliminarAsesor,
 };

@@ -4,3 +4,5 @@ uploads/*
 !uploads/.gitkeep
 *.log
 .DS_Storenevolux_actualizado.sql
+
+nevolux_actualizado.sql

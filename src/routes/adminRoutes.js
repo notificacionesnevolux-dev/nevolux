@@ -152,6 +152,52 @@ router.put('/cuentas/:id/password', controller.restablecerPassword);
 
 /**
  * @swagger
+ * /api/admin/cuentas/{id}/deshabilitar:
+ *   put:
+ *     summary: Deshabilitar una cuenta (bloqueo total de inicio de sesion)
+ *     tags: [Administrador]
+ *     security: [{ bearerAuth: [] }]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: integer }
+ *     responses:
+ *       200: { description: OK }
+ */
+router.put('/cuentas/:id/deshabilitar', controller.deshabilitarCuenta);
+
+/**
+ * @swagger
+ * /api/admin/cuentas/{id}/habilitar:
+ *   put:
+ *     summary: Volver a habilitar una cuenta deshabilitada
+ *     tags: [Administrador]
+ *     security: [{ bearerAuth: [] }]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: integer }
+ *     responses:
+ *       200: { description: OK }
+ */
+router.put('/cuentas/:id/habilitar', controller.habilitarCuenta);
+
+/**
+ * @swagger
+ * /api/admin/cuentas/deshabilitadas:
+ *   get:
+ *     summary: Listar todas las cuentas actualmente deshabilitadas, con cuanto tiempo llevan asi
+ *     tags: [Administrador]
+ *     security: [{ bearerAuth: [] }]
+ *     responses:
+ *       200: { description: OK }
+ */
+router.get('/cuentas/deshabilitadas', controller.listarCuentasDeshabilitadas);
+
+/**
+ * @swagger
  * /api/admin/asesor-materia/{asesorMateriaId}/revisar:
  *   put:
  *     summary: Revisar manualmente una postulacion de asesor a una materia

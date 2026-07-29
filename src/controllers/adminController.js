@@ -30,6 +30,27 @@ async function restablecerPassword(req, res, next) {
   } catch (err) { next(err); }
 }
 
+async function deshabilitarCuenta(req, res, next) {
+  try {
+    await adminService.deshabilitarCuenta(req.params.id);
+    res.json({ ok: true, mensaje: 'Cuenta deshabilitada.' });
+  } catch (err) { next(err); }
+}
+
+async function habilitarCuenta(req, res, next) {
+  try {
+    await adminService.habilitarCuenta(req.params.id);
+    res.json({ ok: true, mensaje: 'Cuenta habilitada.' });
+  } catch (err) { next(err); }
+}
+
+async function listarCuentasDeshabilitadas(req, res, next) {
+  try {
+    const data = await adminService.listarCuentasDeshabilitadas();
+    res.json({ ok: true, data });
+  } catch (err) { next(err); }
+}
+
 async function editarEstudiante(req, res, next) {
   try {
     await adminService.editarEstudiante(req.params.id, req.body);
@@ -83,4 +104,7 @@ module.exports = {
   detalleIntentoAsesor,
   listarSolicitudesUsuario,
   verChatAdmin,
+  deshabilitarCuenta,
+  habilitarCuenta,
+  listarCuentasDeshabilitadas,
 };

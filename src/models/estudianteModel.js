@@ -40,4 +40,17 @@ async function actualizar(id, campos) {
   await pool.query(`UPDATE estudiantes SET ${set} WHERE id = ?`, [...valores, id]);
 }
 
-module.exports = { crear, buscarPorUsuarioId, buscarPorId, buscarPorMatricula, actualizar };
+// Todos los perfiles de estudiante que existen, sin importar cual sea el
+// rol "principal" del usuario en la tabla usuarios (un asesor tambien puede
+// tener perfil de estudiante en la misma cuenta). El panel de admin debe
+// listar por existencia del perfil, no por usuarios.rol.
+async function listarTodos() {
+  const [rows] = await pool.query(
+    `SELECT e.*, u.nombre, u.apellido_paterno, u.apellido_materno, u.correo, u.foto_perfil, u.fecha_nacimiento, u.activo, u.creado_en
+     FROM estudiantes e JOIN usuarios u ON u.id = e.usuario_id
+     ORDER BY u.creado_en DESC`
+  );
+  return rows;
+}
+
+module.exports = { crear, buscarPorUsuarioId, buscarPorId, buscarPorMatricula, actualizar, listarTodos };

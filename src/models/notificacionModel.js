@@ -1,10 +1,10 @@
 // src/models/notificacionModel.js
 const pool = require('../config/db');
 
-async function crear(usuarioId, tipo, mensaje) {
+async function crear(usuarioId, tipo, mensaje, referenciaId = null) {
   const [res] = await pool.query(
-    `INSERT INTO notificaciones (usuario_id, tipo, mensaje) VALUES (?, ?, ?)`,
-    [usuarioId, tipo, mensaje]
+    `INSERT INTO notificaciones (usuario_id, tipo, mensaje, referencia_id) VALUES (?, ?, ?, ?)`,
+    [usuarioId, tipo, mensaje, referenciaId]
   );
   return res.insertId;
 }
@@ -33,4 +33,20 @@ async function marcarTodasLeidas(usuarioId) {
   await pool.query('UPDATE notificaciones SET leida = 1 WHERE usuario_id = ?', [usuarioId]);
 }
 
-module.exports = { crear, listarPorUsuario, contarNoLeidas, marcarLeida, marcarTodasLeidas };
+async function eliminar(id, usuarioId) {
+  await pool.query('DELETE FROM notificaciones WHERE id = ? AND usuario_id = ?', [id, usuarioId]);
+}
+
+async function eliminarTodas(usuarioId) {
+  await pool.query('DELETE FROM notificaciones WHERE usuario_id = ?', [usuarioId]);
+}
+
+module.exports = {
+  crear,
+  listarPorUsuario,
+  contarNoLeidas,
+  marcarLeida,
+  marcarTodasLeidas,
+  eliminar,
+  eliminarTodas,
+};

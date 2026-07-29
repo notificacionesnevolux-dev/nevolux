@@ -2,7 +2,7 @@ const session = requireRole("admin");
 if (session) document.getElementById("session-nombre").textContent = session.nombre || "Admin";
 
 // ---------- navegación ----------
-const views = ["estudiantes", "asesores", "quejas"];
+const views = ["estudiantes", "asesores", "quejas", "deshabilitadas"];
 document.querySelectorAll(".nav-item").forEach((item) => {
   item.addEventListener("click", () => {
     document.querySelectorAll(".nav-item").forEach((i) => i.classList.remove("active"));
@@ -11,6 +11,7 @@ document.querySelectorAll(".nav-item").forEach((item) => {
     document.getElementById(`view-${item.dataset.view}`).classList.remove("hidden");
     if (item.dataset.view === "asesores") cargarAsesores();
     if (item.dataset.view === "quejas") cargarQuejas();
+    if (item.dataset.view === "deshabilitadas") cargarCuentasDeshabilitadas();
   });
 });
 
@@ -22,6 +23,7 @@ async function cargarEstudiantes() {
   try {
     const estudiantes = await apiFetch(ENDPOINTS.adminEstudiantes);
     estudiantesCache = Array.isArray(estudiantes) ? estudiantes : estudiantes.estudiantes || [];
+    document.getElementById("estudiantes-total").textContent = estudiantesCache.length;
     const filtro = document.getElementById("buscador-matricula").value;
     renderEstudiantes(filtrarEstudiantes(filtro));
   } catch (err) {
@@ -59,9 +61,14 @@ function renderEstudiantes(lista) {
       <td>${u.carrera ?? "—"}</td>
       <td>${u.cuatrimestre ?? "—"}</td>
       <td>
-        <button class="btn btn-ghost" style="padding:0.35rem 0.8rem; font-size:0.78rem;" onclick="abrirEditarEstudiante(${u.id})">Editar</button>
-        <button class="btn btn-ghost" style="padding:0.35rem 0.8rem; font-size:0.78rem; margin-left:0.4rem;" onclick="restablecerPassword(${u.id})">Restablecer clave</button>
-        <button class="btn btn-danger" style="padding:0.35rem 0.8rem; font-size:0.78rem; margin-left:0.4rem;" onclick="eliminarCuenta(${u.id})">Eliminar</button>
+        <button class="btn btn-ghost" style="padding:0.35rem 0.8rem; font-size:0.78rem;" onclick="abrirEditarEstudiante(${u.usuario_id})">Editar</button>
+        <button class="btn btn-ghost" style="padding:0.35rem 0.8rem; font-size:0.78rem; margin-left:0.4rem;" onclick="restablecerPassword(${u.usuario_id})">Restablecer clave</button>
+        ${
+          u.activo === 0
+            ? `<button class="btn btn-ghost" style="padding:0.35rem 0.8rem; font-size:0.78rem; margin-left:0.4rem;" onclick="habilitarCuenta(${u.usuario_id})">Habilitar</button>`
+            : `<button class="btn btn-ghost" style="padding:0.35rem 0.8rem; font-size:0.78rem; margin-left:0.4rem;" onclick="deshabilitarCuenta(${u.usuario_id})">Deshabilitar</button>`
+        }
+        <button class="btn btn-danger" style="padding:0.35rem 0.8rem; font-size:0.78rem; margin-left:0.4rem;" onclick="eliminarCuenta(${u.usuario_id})">Eliminar</button>
       </td>`;
     tbody.appendChild(tr);
   });
@@ -75,7 +82,7 @@ document.getElementById("buscador-matricula").addEventListener("input", (e) => {
 let estudianteEditandoId = null;
 
 function abrirEditarEstudiante(id) {
-  const u = estudiantesCache.find((x) => x.id === id);
+  const u = estudiantesCache.find((x) => x.usuario_id === id);
   if (!u) return;
   estudianteEditandoId = id;
   document.getElementById("ee-nombre").value = u.nombre || "";
@@ -85,6 +92,7 @@ function abrirEditarEstudiante(id) {
   document.getElementById("ee-matricula").value = u.matricula || "";
   document.getElementById("ee-cuatrimestre").value = u.cuatrimestre || "";
   document.getElementById("ee-carrera").value = u.carrera || "Desarrollo de Software";
+  document.getElementById("ee-fecha-nacimiento").value = formatearFechaInput(u.fecha_nacimiento);
   const msg = document.getElementById("editar-estudiante-msg");
   msg.textContent = "";
   msg.classList.remove("show", "error", "ok");
@@ -108,6 +116,7 @@ document.getElementById("form-editar-estudiante").addEventListener("submit", asy
     matricula: document.getElementById("ee-matricula").value.trim(),
     cuatrimestre: Number(document.getElementById("ee-cuatrimestre").value),
     carrera: document.getElementById("ee-carrera").value,
+    fecha_nacimiento: document.getElementById("ee-fecha-nacimiento").value || null,
   };
   try {
     await apiFetch(ENDPOINTS.adminEditarEstudiante(estudianteEditandoId), { method: "PUT", body: datos });
@@ -127,6 +136,7 @@ async function cargarAsesores() {
   try {
     const asesores = await apiFetch(ENDPOINTS.adminAsesores);
     asesoresCache = Array.isArray(asesores) ? asesores : asesores.asesores || [];
+    document.getElementById("asesores-total").textContent = asesoresCache.length;
     const filtro = document.getElementById("buscador-matricula-asesor").value;
     renderAsesores(filtrarAsesores(filtro));
   } catch (err) {
@@ -195,9 +205,14 @@ function renderAsesores(lista) {
       <td>${calTexto}</td>
       <td>${materiasHtml}</td>
       <td>
-        <button class="btn btn-ghost" style="padding:0.35rem 0.8rem; font-size:0.78rem;" onclick="abrirEditarAsesor(${u.id})">Editar</button>
-        <button class="btn btn-ghost" style="padding:0.35rem 0.8rem; font-size:0.78rem; margin-left:0.4rem;" onclick="restablecerPassword(${u.id})">Restablecer clave</button>
-        <button class="btn btn-danger" style="padding:0.35rem 0.8rem; font-size:0.78rem; margin-left:0.4rem;" onclick="eliminarCuenta(${u.id})">Eliminar</button>
+        <button class="btn btn-ghost" style="padding:0.35rem 0.8rem; font-size:0.78rem;" onclick="abrirEditarAsesor(${u.usuario_id})">Editar</button>
+        <button class="btn btn-ghost" style="padding:0.35rem 0.8rem; font-size:0.78rem; margin-left:0.4rem;" onclick="restablecerPassword(${u.usuario_id})">Restablecer clave</button>
+        ${
+          u.activo === 0
+            ? `<button class="btn btn-ghost" style="padding:0.35rem 0.8rem; font-size:0.78rem; margin-left:0.4rem;" onclick="habilitarCuenta(${u.usuario_id})">Habilitar</button>`
+            : `<button class="btn btn-ghost" style="padding:0.35rem 0.8rem; font-size:0.78rem; margin-left:0.4rem;" onclick="deshabilitarCuenta(${u.usuario_id})">Deshabilitar</button>`
+        }
+        <button class="btn btn-danger" style="padding:0.35rem 0.8rem; font-size:0.78rem; margin-left:0.4rem;" onclick="eliminarCuenta(${u.usuario_id})">Eliminar</button>
       </td>`;
     tbody.appendChild(tr);
   });
@@ -210,8 +225,18 @@ document.getElementById("buscador-matricula-asesor").addEventListener("input", (
 // ---------- editar asesor (admin) ----------
 let asesorEditandoId = null;
 
+// Convierte una fecha (que puede llegar como objeto Date de mysql2, como
+// string ISO completo, o ya como "yyyy-mm-dd") al formato que espera un
+// <input type="date">, sin arriesgarse a un corrimiento de dia por zona
+// horaria al hacer new Date(...).toISOString() sobre algo que ya es string.
+function formatearFechaInput(valor) {
+  if (!valor) return "";
+  const texto = typeof valor === "string" ? valor : new Date(valor).toISOString();
+  return texto.slice(0, 10);
+}
+
 function abrirEditarAsesor(id) {
-  const u = asesoresCache.find((x) => x.id === id);
+  const u = asesoresCache.find((x) => x.usuario_id === id);
   if (!u) return;
   asesorEditandoId = id;
   document.getElementById("ea-nombre").value = u.nombre || "";
@@ -221,6 +246,7 @@ function abrirEditarAsesor(id) {
   document.getElementById("ea-matricula").value = u.matricula || "";
   document.getElementById("ea-cuatrimestre").value = u.cuatrimestre || "";
   document.getElementById("ea-carrera").value = u.carrera || "Desarrollo de Software";
+  document.getElementById("ea-fecha-nacimiento").value = formatearFechaInput(u.fecha_nacimiento);
   document.getElementById("ea-curriculum").value = u.curriculum || "";
   const msg = document.getElementById("editar-asesor-msg");
   msg.textContent = "";
@@ -245,6 +271,7 @@ document.getElementById("form-editar-asesor").addEventListener("submit", async (
     matricula: document.getElementById("ea-matricula").value.trim(),
     cuatrimestre: Number(document.getElementById("ea-cuatrimestre").value),
     carrera: document.getElementById("ea-carrera").value,
+    fecha_nacimiento: document.getElementById("ea-fecha-nacimiento").value || null,
     curriculum: document.getElementById("ea-curriculum").value.trim(),
   };
   try {
@@ -278,6 +305,68 @@ async function eliminarCuenta(id) {
   }
 }
 
+async function deshabilitarCuenta(id) {
+  if (!confirm("¿Deshabilitar esta cuenta? La persona no podrá iniciar sesión hasta que la vuelvas a habilitar.")) return;
+  try {
+    await apiFetch(ENDPOINTS.adminDeshabilitarCuenta(id), { method: "PUT" });
+    cargarEstudiantes();
+    cargarAsesores();
+  } catch (err) {
+    alert(err.message);
+  }
+}
+
+async function habilitarCuenta(id) {
+  try {
+    await apiFetch(ENDPOINTS.adminHabilitarCuenta(id), { method: "PUT" });
+    cargarEstudiantes();
+    cargarAsesores();
+    if (document.getElementById("view-deshabilitadas") && !document.getElementById("view-deshabilitadas").classList.contains("hidden")) {
+      cargarCuentasDeshabilitadas();
+    }
+  } catch (err) {
+    alert(err.message);
+  }
+}
+
+// ---------- cuentas deshabilitadas ----------
+async function cargarCuentasDeshabilitadas() {
+  const tbody = document.querySelector("#tabla-deshabilitadas tbody");
+  const empty = document.getElementById("deshabilitadas-empty");
+  tbody.innerHTML = "";
+  try {
+    const cuentas = await apiFetch(ENDPOINTS.adminCuentasDeshabilitadas);
+    const lista = Array.isArray(cuentas) ? cuentas : cuentas.cuentas || [];
+    if (lista.length === 0) {
+      empty.textContent = "No hay cuentas deshabilitadas por el momento.";
+      empty.classList.remove("hidden");
+      return;
+    }
+    empty.classList.add("hidden");
+    lista.forEach((u) => {
+      const nombreCompleto = [u.nombre, u.apellido_paterno, u.apellido_materno].filter(Boolean).join(" ");
+      const rolTexto = u.rol === "asesor" ? "Asesor" : u.rol === "estudiante" ? "Estudiante" : u.rol;
+      const tiempoTexto = u.dias_inactivo === null
+        ? "—"
+        : u.dias_inactivo === 0
+          ? "Hoy"
+          : u.dias_inactivo === 1
+            ? "1 día"
+            : `${u.dias_inactivo} días`;
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td>${nombreCompleto}</td>
+        <td>${u.correo}</td>
+        <td>${rolTexto}</td>
+        <td>${tiempoTexto}</td>
+        <td><button class="btn btn-primary" style="padding:0.35rem 0.8rem; font-size:0.78rem;" onclick="habilitarCuenta(${u.id})">Habilitar</button></td>`;
+      tbody.appendChild(tr);
+    });
+  } catch (err) {
+    empty.textContent = err.message;
+    empty.classList.remove("hidden");
+  }
+}
+
 async function restablecerPassword(id) {
   const nueva = prompt("Nueva contraseña para este usuario:");
   if (!nueva) return;
@@ -292,8 +381,6 @@ async function restablecerPassword(id) {
 // ---------- quejas y sugerencias ----------
 let mostrarArchivadas = false;
 
-let quejasUsuariosNombres = {};
-
 async function cargarQuejas() {
   const tbody = document.querySelector("#tabla-quejas tbody");
   const empty = document.getElementById("quejas-empty");
@@ -307,14 +394,13 @@ async function cargarQuejas() {
     }
     empty.classList.add("hidden");
     lista.forEach((q) => {
-      quejasUsuariosNombres[q.usuario_id] = [q.usuario?.nombre, q.usuario?.apellido_paterno].filter(Boolean).join(" ") || "este usuario";
       const tr = document.createElement("tr");
       if (q.archivado) tr.style.opacity = "0.6";
       const botonArchivar = q.archivado
         ? `<button class="btn btn-ghost" style="padding:0.35rem 0.8rem; font-size:0.78rem;" onclick="archivarQueja(${q.id}, false)">Desarchivar</button>`
         : `<button class="btn btn-ghost" style="padding:0.35rem 0.8rem; font-size:0.78rem;" onclick="archivarQueja(${q.id}, true)">Archivar</button>`;
       tr.innerHTML = `<td><span class="badge ${q.tipo === "queja" ? "badge-block" : "badge-ok"}">${q.tipo}</span></td>
-        <td>${q.usuario?.nombre ?? "—"}</td>
+        <td>${q.usuario?.nombre ?? "—"} ${q.usuario?.apellido_paterno ?? ""}<br/><span style="font-size:0.72rem; color:var(--text-muted); text-transform:capitalize;">${q.usuario?.rol ?? q.rol ?? ""}</span></td>
         <td>${q.mensaje}</td>
         <td>${q.respuesta_admin ?? "<em style='color:var(--text-muted)'>Sin responder</em>"}</td>
         <td style="display:flex; gap:0.4rem; flex-wrap:wrap;">
@@ -323,7 +409,11 @@ async function cargarQuejas() {
               ? ""
               : `<button class="btn btn-primary" style="padding:0.35rem 0.8rem; font-size:0.78rem;" onclick="responderQueja(${q.id})">Responder</button>`
           }
-          <button class="btn btn-ghost" style="padding:0.35rem 0.8rem; font-size:0.78rem;" onclick="verConversacionesUsuario(${q.usuario_id})">Ver conversaciones</button>
+          ${
+            q.solicitud_id
+              ? `<button class="btn btn-ghost" style="padding:0.35rem 0.8rem; font-size:0.78rem;" onclick="verChatAdmin(${q.solicitud_id})">Ver chat</button>`
+              : `<span style="font-size:0.75rem; color:var(--text-muted); align-self:center;">Queja sin conversación asociada</span>`
+          }
           ${botonArchivar}
         </td>`;
       tbody.appendChild(tr);
@@ -453,40 +543,6 @@ async function verComentariosAsesorAdmin(asesorId) {
 document.getElementById("modal-comentarios-admin-cerrar").addEventListener("click", () => {
   document.getElementById("modal-comentarios-admin").style.display = "none";
 });
-// ---------- moderacion: conversaciones de un usuario (por queja) ----------
-async function verConversacionesUsuario(usuarioId) {
-  const modal = document.getElementById("modal-conversaciones-usuario");
-  const titulo = document.getElementById("modal-conversaciones-titulo");
-  const lista = document.getElementById("modal-conversaciones-lista");
-  const nombre = quejasUsuariosNombres[usuarioId] || "este usuario";
-  titulo.textContent = `Conversaciones de ${nombre}`;
-  lista.innerHTML = "Cargando...";
-  modal.style.display = "flex";
-  try {
-    const solicitudes = await apiFetch(ENDPOINTS.adminSolicitudesUsuario(usuarioId));
-    const datos = Array.isArray(solicitudes) ? solicitudes : solicitudes.solicitudes || [];
-    if (datos.length === 0) {
-      lista.innerHTML = `<p style="color:var(--text-muted);">Este usuario no tiene ninguna solicitud registrada.</p>`;
-      return;
-    }
-    lista.innerHTML = datos
-      .map((s) => {
-        const contraparte = s.asesor?.nombre ?? s.estudiante?.nombre ?? "—";
-        return `
-        <div style="display:flex; justify-content:space-between; align-items:center; padding:0.6rem 0; border-bottom:1px solid rgba(255,255,255,0.08);">
-          <div>
-            <strong>${s.materia?.nombre ?? "Materia"}</strong>
-            <p style="margin:0.2rem 0 0; color:var(--text-muted); font-size:0.82rem;">Con ${contraparte} · ${s.estado ?? s.estatus}</p>
-          </div>
-          <button class="btn btn-ghost" style="padding:0.35rem 0.8rem; font-size:0.78rem;" onclick="verChatAdmin(${s.id})">Ver chat</button>
-        </div>`;
-      })
-      .join("");
-  } catch (err) {
-    lista.innerHTML = `<p style="color:var(--text-muted);">${err.message}</p>`;
-  }
-}
-
 // El chat se muestra siempre en modo solo lectura para el admin: no hay
 // caja de texto ni boton de enviar, solo el historial de mensajes.
 async function verChatAdmin(solicitudId) {
@@ -504,9 +560,15 @@ async function verChatAdmin(solicitudId) {
     cont.innerHTML = lista
       .map((m) => {
         const nombreEmisor = [m.nombre, m.apellido_paterno].filter(Boolean).join(" ") || "Usuario";
+        const rolEtiqueta = m.rol_en_conversacion === "asesor" ? "Asesor" : m.rol_en_conversacion === "estudiante" ? "Estudiante" : "";
+        const fechaHora = m.enviado_en
+          ? new Date(m.enviado_en).toLocaleString("es-MX", { dateStyle: "short", timeStyle: "short" })
+          : "";
         return `
         <div>
-          <div style="font-size:0.72rem; color:var(--text-muted); margin-bottom:0.15rem;">${nombreEmisor}</div>
+          <div style="font-size:0.72rem; color:var(--text-muted); margin-bottom:0.15rem;">
+            ${nombreEmisor}${rolEtiqueta ? ` · ${rolEtiqueta}` : ""}${fechaHora ? ` · ${fechaHora}` : ""}
+          </div>
           <div class="chat-msg theirs">${m.texto}</div>
         </div>`;
       })
@@ -523,3 +585,6 @@ document.getElementById("modal-conversaciones-cerrar").addEventListener("click",
 document.getElementById("modal-chat-admin-cerrar").addEventListener("click", () => {
   document.getElementById("modal-chat-admin").style.display = "none";
 });
+
+// La campanita de notificaciones ahora la maneja public/js/notificaciones.js
+// (compartido con estudiante y asesor), incluido en dashboard-admin.html.
