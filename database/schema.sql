@@ -16,6 +16,7 @@ CREATE TABLE usuarios (
   rol ENUM('admin','asesor','estudiante') NOT NULL,
   foto_perfil VARCHAR(255) DEFAULT NULL,
   activo BOOLEAN DEFAULT TRUE,
+  deshabilitado_en DATETIME DEFAULT NULL,
   creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   reset_token VARCHAR(64) DEFAULT NULL,
   reset_token_expira DATETIME DEFAULT NULL
@@ -121,6 +122,8 @@ CREATE TABLE solicitudes (
   creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   archivado_asesor BOOLEAN NOT NULL DEFAULT FALSE,
   archivado_estudiante BOOLEAN NOT NULL DEFAULT FALSE,
+  eliminado_estudiante BOOLEAN NOT NULL DEFAULT FALSE,
+  eliminado_asesor BOOLEAN NOT NULL DEFAULT FALSE,
   FOREIGN KEY (estudiante_id) REFERENCES estudiantes(id) ON DELETE CASCADE,
   FOREIGN KEY (asesor_id) REFERENCES asesores(id) ON DELETE CASCADE,
   FOREIGN KEY (materia_id) REFERENCES materias(id) ON DELETE CASCADE
@@ -166,6 +169,7 @@ CREATE TABLE notificaciones (
   id INT AUTO_INCREMENT PRIMARY KEY,
   usuario_id INT NOT NULL,
   tipo VARCHAR(50) NOT NULL,
+  referencia_id INT DEFAULT NULL,
   mensaje TEXT NOT NULL,
   leida BOOLEAN NOT NULL DEFAULT FALSE,
   creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -176,6 +180,7 @@ CREATE TABLE notificaciones (
 CREATE TABLE quejas_sugerencias (
   id INT AUTO_INCREMENT PRIMARY KEY,
   usuario_id INT NOT NULL,
+  solicitud_id INT DEFAULT NULL,
   tipo ENUM('queja','sugerencia') NOT NULL,
   mensaje TEXT NOT NULL,
   estatus ENUM('pendiente','atendida') DEFAULT 'pendiente',
@@ -183,5 +188,6 @@ CREATE TABLE quejas_sugerencias (
   creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   archivado BOOLEAN NOT NULL DEFAULT FALSE,
   archivado_usuario BOOLEAN NOT NULL DEFAULT FALSE,
-  FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
+  FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE,
+  FOREIGN KEY (solicitud_id) REFERENCES solicitudes(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
