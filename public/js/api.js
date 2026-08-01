@@ -5,9 +5,10 @@
    examenRoutes, materiaRoutes, adminRoutes y quejaRoutes.
    ========================================================= */
 
-const API_BASE = window.location.origin.includes("localhost") || window.location.origin.includes("127.0.0.1")
-  ? "http://localhost:4000/api"
-  : "/api";
+// La URL base del backend viene de config.js (ver ese archivo para más
+// detalles de por qué existe). config.js debe cargarse ANTES que este
+// script en cada HTML.
+const API_BASE = NEVOLUX_CONFIG.API_BASE;
 
 const ENDPOINTS = {
   // auth
