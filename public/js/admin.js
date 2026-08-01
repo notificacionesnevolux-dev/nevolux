@@ -3,6 +3,26 @@ if (session) document.getElementById("session-nombre").textContent = session.nom
 
 // ---------- navegación ----------
 const views = ["estudiantes", "asesores", "quejas", "deshabilitadas"];
+
+// ---------- navegación móvil: pantalla completa con botón de regresar ----------
+function obtenerBtnRegresarMovil() {
+  let btn = document.getElementById("btn-regresar-movil");
+  if (!btn) {
+    btn = document.createElement("button");
+    btn.type = "button";
+    btn.id = "btn-regresar-movil";
+    btn.className = "btn btn-ghost btn-regresar-movil";
+    btn.textContent = "← Regresar al menú";
+    btn.addEventListener("click", () => {
+      document.querySelector(".app-shell").classList.remove("mobile-contenido-activo");
+      window.scrollTo(0, 0);
+    });
+    document.querySelector(".main").prepend(btn);
+  }
+  return btn;
+}
+obtenerBtnRegresarMovil();
+
 document.querySelectorAll(".nav-item").forEach((item) => {
   item.addEventListener("click", () => {
     document.querySelectorAll(".nav-item").forEach((i) => i.classList.remove("active"));
@@ -12,6 +32,12 @@ document.querySelectorAll(".nav-item").forEach((item) => {
     if (item.dataset.view === "asesores") cargarAsesores();
     if (item.dataset.view === "quejas") cargarQuejas();
     if (item.dataset.view === "deshabilitadas") cargarCuentasDeshabilitadas();
+    // En celular, al elegir una opción se oculta el menú y se muestra solo
+    // el contenido con el botón de regresar. En computadora no aplica.
+    if (window.matchMedia("(max-width: 900px)").matches) {
+      document.querySelector(".app-shell").classList.add("mobile-contenido-activo");
+      window.scrollTo(0, 0);
+    }
   });
 });
 
@@ -55,12 +81,12 @@ function renderEstudiantes(lista) {
   lista.forEach((u) => {
     const nombreCompleto = [u.nombre, u.apellido_paterno, u.apellido_materno].filter(Boolean).join(" ");
     const tr = document.createElement("tr");
-    tr.innerHTML = `<td>${nombreCompleto}</td>
-      <td>${u.correo}</td>
-      <td>${u.matricula ?? "—"}</td>
-      <td>${u.carrera ?? "—"}</td>
-      <td>${u.cuatrimestre ?? "—"}</td>
-      <td>
+    tr.innerHTML = `<td data-label="Nombre">${nombreCompleto}</td>
+      <td data-label="Correo">${u.correo}</td>
+      <td data-label="Matrícula">${u.matricula ?? "—"}</td>
+      <td data-label="Carrera">${u.carrera ?? "—"}</td>
+      <td data-label="Cuatrimestre">${u.cuatrimestre ?? "—"}</td>
+      <td data-label="">
         <button class="btn btn-ghost" style="padding:0.35rem 0.8rem; font-size:0.78rem;" onclick="abrirEditarEstudiante(${u.usuario_id})">Editar</button>
         <button class="btn btn-ghost" style="padding:0.35rem 0.8rem; font-size:0.78rem; margin-left:0.4rem;" onclick="restablecerPassword(${u.usuario_id})">Restablecer clave</button>
         ${
@@ -198,13 +224,13 @@ function renderAsesores(lista) {
       ? `⭐ ${Number(u.calificacion_promedio).toFixed(1)} <span style="color:var(--text-muted); font-size:0.78rem;">(${u.calificacion_total})</span>
          <button class="btn btn-ghost" style="display:block; margin-top:0.3rem; padding:0.2rem 0.6rem; font-size:0.72rem;" onclick="verComentariosAsesorAdmin(${u.asesor_id})">Ver comentarios</button>`
       : `<span style="color:var(--text-muted); font-size:0.82rem;">Sin calificaciones</span>`;
-    tr.innerHTML = `<td>${nombreCompleto}</td>
-      <td>${u.correo}</td>
-      <td>${u.carrera ?? "—"}</td>
-      <td>${u.cuatrimestre ?? "—"}</td>
-      <td>${calTexto}</td>
-      <td>${materiasHtml}</td>
-      <td>
+    tr.innerHTML = `<td data-label="Nombre">${nombreCompleto}</td>
+      <td data-label="Correo">${u.correo}</td>
+      <td data-label="Carrera">${u.carrera ?? "—"}</td>
+      <td data-label="Cuatrimestre">${u.cuatrimestre ?? "—"}</td>
+      <td data-label="Calificación">${calTexto}</td>
+      <td data-label="Materias">${materiasHtml}</td>
+      <td data-label="">
         <button class="btn btn-ghost" style="padding:0.35rem 0.8rem; font-size:0.78rem;" onclick="abrirEditarAsesor(${u.usuario_id})">Editar</button>
         <button class="btn btn-ghost" style="padding:0.35rem 0.8rem; font-size:0.78rem; margin-left:0.4rem;" onclick="restablecerPassword(${u.usuario_id})">Restablecer clave</button>
         ${
@@ -354,11 +380,11 @@ async function cargarCuentasDeshabilitadas() {
             ? "1 día"
             : `${u.dias_inactivo} días`;
       const tr = document.createElement("tr");
-      tr.innerHTML = `<td>${nombreCompleto}</td>
-        <td>${u.correo}</td>
-        <td>${rolTexto}</td>
-        <td>${tiempoTexto}</td>
-        <td><button class="btn btn-primary" style="padding:0.35rem 0.8rem; font-size:0.78rem;" onclick="habilitarCuenta(${u.id})">Habilitar</button></td>`;
+      tr.innerHTML = `<td data-label="Nombre">${nombreCompleto}</td>
+        <td data-label="Correo">${u.correo}</td>
+        <td data-label="Rol">${rolTexto}</td>
+        <td data-label="Tiempo inactiva">${tiempoTexto}</td>
+        <td data-label=""><button class="btn btn-primary" style="padding:0.35rem 0.8rem; font-size:0.78rem;" onclick="habilitarCuenta(${u.id})">Habilitar</button></td>`;
       tbody.appendChild(tr);
     });
   } catch (err) {
@@ -399,11 +425,11 @@ async function cargarQuejas() {
       const botonArchivar = q.archivado
         ? `<button class="btn btn-ghost" style="padding:0.35rem 0.8rem; font-size:0.78rem;" onclick="archivarQueja(${q.id}, false)">Desarchivar</button>`
         : `<button class="btn btn-ghost" style="padding:0.35rem 0.8rem; font-size:0.78rem;" onclick="archivarQueja(${q.id}, true)">Archivar</button>`;
-      tr.innerHTML = `<td><span class="badge ${q.tipo === "queja" ? "badge-block" : "badge-ok"}">${q.tipo}</span></td>
-        <td>${q.usuario?.nombre ?? "—"} ${q.usuario?.apellido_paterno ?? ""}<br/><span style="font-size:0.72rem; color:var(--text-muted); text-transform:capitalize;">${q.usuario?.rol ?? q.rol ?? ""}</span></td>
-        <td>${q.mensaje}</td>
-        <td>${q.respuesta_admin ?? "<em style='color:var(--text-muted)'>Sin responder</em>"}</td>
-        <td style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+      tr.innerHTML = `<td data-label="Tipo"><span class="badge ${q.tipo === "queja" ? "badge-block" : "badge-ok"}">${q.tipo}</span></td>
+        <td data-label="De">${q.usuario?.nombre ?? "—"} ${q.usuario?.apellido_paterno ?? ""}<br/><span style="font-size:0.72rem; color:var(--text-muted); text-transform:capitalize;">${q.usuario?.rol ?? q.rol ?? ""}</span></td>
+        <td data-label="Mensaje">${q.mensaje}</td>
+        <td data-label="Respuesta">${q.respuesta_admin ?? "<em style='color:var(--text-muted)'>Sin responder</em>"}</td>
+        <td data-label="" style="display:flex; gap:0.4rem; flex-wrap:wrap;">
           ${
             q.respuesta_admin
               ? ""

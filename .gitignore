@@ -3,6 +3,5 @@ node_modules/
 uploads/*
 !uploads/.gitkeep
 *.log
-.DS_Storenevolux_actualizado.sql
-
+.DS_Store
 nevolux_actualizado.sql

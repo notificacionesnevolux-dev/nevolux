@@ -245,7 +245,8 @@ label {
 
 .card {
   position: relative;
-  overflow: hidden;
+  overflow-x: auto;
+  overflow-y: visible;
   background: rgba(15, 40, 55, 0.28);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
@@ -357,9 +358,60 @@ tr:last-child td { border-bottom: none; }
 .option-row { display: flex; align-items: center; gap: 0.6rem; padding: 0.4rem 0; cursor: pointer; }
 .option-row input { width: auto; }
 
+.btn-regresar-movil { display: none; margin-bottom: 1.2rem; }
+
 @media (max-width: 900px) {
   .auth-shell { grid-template-columns: 1fr; }
   .app-shell { grid-template-columns: 1fr; }
-  .sidebar { display: none; }
   .grid-2, .grid-3 { grid-template-columns: 1fr; }
+
+  /* Navegacion tipo app en celular: por defecto se ve solo el menu
+     (sidebar) a pantalla completa; al elegir una opcion, JS le agrega
+     la clase "mobile-contenido-activo" al app-shell, con lo que se
+     oculta el menu y se muestra solo el contenido con un boton de
+     regresar. En computadora nada de esto aplica (fuera de este media query). */
+  .app-shell:not(.mobile-contenido-activo) .main { display: none; }
+  .app-shell.mobile-contenido-activo .sidebar { display: none; }
+  .app-shell.mobile-contenido-activo .btn-regresar-movil { display: inline-flex; }
+}
+
+/* ---------- Celular ---------- */
+@media (max-width: 480px) {
+  .app-shell { padding: 0.8rem; gap: 0.9rem; }
+  .main { padding: 1.2rem 0.9rem; }
+
+  h1 { font-size: 1.6rem; }
+  h2 { font-size: 1.25rem; }
+  h3 { font-size: 1.05rem; }
+
+  .main-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.8rem;
+  }
+  .main-header .btn { align-self: stretch; }
+
+  .card { padding: 1rem 0.8rem; border-radius: 20px; }
+
+  .btn, button { padding: 0.6rem 1rem; font-size: 0.85rem; }
+  .auth-card { padding: 1.5rem 1.3rem 1.8rem; }
+
+  .chat-box { height: 340px; }
+  .chat-msg { max-width: 85%; }
+
+  /* Igual que en computadora (tabla con columnas, sin deslizar), solo que
+     miniaturizada: letra, espaciados y botones más chicos para que todo
+     quepa en el ancho de un celular. */
+  .card { padding: 0.8rem 0.6rem; }
+  table { min-width: 0; width: 100%; table-layout: fixed; font-size: 0.62rem; }
+  th, td { padding: 0.35rem 0.2rem; white-space: normal; word-break: break-word; overflow-wrap: break-word; vertical-align: top; }
+  th { font-size: 0.58rem; letter-spacing: 0.01em; }
+  td .btn, td button {
+    padding: 0.25rem 0.4rem;
+    font-size: 0.6rem;
+    display: inline-block;
+    margin: 0.12rem 0.12rem 0 0;
+    white-space: nowrap;
+  }
+  td .badge, .badge { font-size: 0.56rem; padding: 0.18rem 0.4rem; }
 }

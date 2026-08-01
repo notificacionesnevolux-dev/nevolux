@@ -61,6 +61,25 @@ document.getElementById("btn-confirmar-solicitar-asesor").addEventListener("clic
 
 // ---------- navegación ----------
 const views = ["solicitar", "perfil", "mis-solicitudes", "chat", "quejas"];
+// ---------- navegación móvil: pantalla completa con botón de regresar ----------
+function obtenerBtnRegresarMovil() {
+  let btn = document.getElementById("btn-regresar-movil");
+  if (!btn) {
+    btn = document.createElement("button");
+    btn.type = "button";
+    btn.id = "btn-regresar-movil";
+    btn.className = "btn btn-ghost btn-regresar-movil";
+    btn.textContent = "← Regresar al menú";
+    btn.addEventListener("click", () => {
+      document.querySelector(".app-shell").classList.remove("mobile-contenido-activo");
+      window.scrollTo(0, 0);
+    });
+    document.querySelector(".main").prepend(btn);
+  }
+  return btn;
+}
+obtenerBtnRegresarMovil();
+
 document.querySelectorAll(".nav-item").forEach((item) => {
   item.addEventListener("click", () => {
     document.querySelectorAll(".nav-item").forEach((i) => i.classList.remove("active"));
@@ -71,6 +90,12 @@ document.querySelectorAll(".nav-item").forEach((item) => {
     if (item.dataset.view === "mis-solicitudes") cargarSolicitudes();
     if (item.dataset.view === "chat") cargarConversaciones();
     if (item.dataset.view === "quejas") { cargarMisQuejas(); cargarSolicitudesParaQueja(); }
+    // En celular, al elegir una opción se oculta el menú y se muestra solo
+    // el contenido con el botón de regresar. En computadora no aplica.
+    if (window.matchMedia("(max-width: 900px)").matches) {
+      document.querySelector(".app-shell").classList.add("mobile-contenido-activo");
+      window.scrollTo(0, 0);
+    }
   });
 });
 
@@ -198,13 +223,13 @@ async function cargarAsesoresDeMateria(materiaId) {
       const horariosHtml = a.horarios
         ? `<span style="font-size:0.8rem;">${a.horarios.split(" | ").join("<br>")}</span>`
         : `<span style="color:var(--text-muted); font-size:0.8rem;">Sin horarios registrados</span>`;
-      tr.innerHTML = `<td>${nombreCompleto || a.nombre}</td>
-        <td>${a.carrera ?? "—"}</td>
-        <td>${a.cuatrimestre ?? "—"}</td>
-        <td style="color:var(--text-muted); font-size:0.85rem;">${a.curriculum ?? "—"}</td>
-        <td>${horariosHtml}</td>
-        <td>${calificacionHtml}</td>
-        <td><button class="btn btn-primary" style="padding:0.4rem 0.9rem; font-size:0.82rem;"
+      tr.innerHTML = `<td data-label="Nombre">${nombreCompleto || a.nombre}</td>
+        <td data-label="Carrera">${a.carrera ?? "—"}</td>
+        <td data-label="Cuatrimestre">${a.cuatrimestre ?? "—"}</td>
+        <td data-label="Currículum" style="color:var(--text-muted); font-size:0.85rem;">${a.curriculum ?? "—"}</td>
+        <td data-label="Disponibilidad">${horariosHtml}</td>
+        <td data-label="Calificación">${calificacionHtml}</td>
+        <td data-label=""><button class="btn btn-primary" style="padding:0.4rem 0.9rem; font-size:0.82rem;"
             onclick="solicitarAsesor(${a.asesor_id}, ${materiaId})">Solicitar</button></td>`;
       tbody.appendChild(tr);
     });
@@ -263,10 +288,10 @@ async function cargarSolicitudes() {
           : esTerminal
           ? `<button class="btn btn-ghost" style="padding:0.35rem 0.8rem; font-size:0.8rem;" onclick="archivarSolicitud(${s.id})">Archivar</button>`
           : "";
-      tr.innerHTML = `<td>${s.materia?.nombre ?? s.materia_id ?? "—"}</td>
-        <td>${s.asesor?.nombre ?? "—"}</td>
-        <td><span class="badge ${badgeClass}">${estado}</span></td>
-        <td>${acciones}</td>`;
+      tr.innerHTML = `<td data-label="Materia">${s.materia?.nombre ?? s.materia_id ?? "—"}</td>
+        <td data-label="Asesor">${s.asesor?.nombre ?? "—"}</td>
+        <td data-label="Estado"><span class="badge ${badgeClass}">${estado}</span></td>
+        <td data-label="">${acciones}</td>`;
       tbody.appendChild(tr);
     });
   } catch (err) {
@@ -501,7 +526,7 @@ async function refrescarMensajes(solicitudId) {
   }
 }
 
-document.getElementById("chat-enviar").addEventListener("click", async () => {
+async function enviarMensajeChat() {
   const input = document.getElementById("chat-input");
   const texto = input.value.trim();
   if (!texto || !chatActivo) return;
@@ -511,6 +536,15 @@ document.getElementById("chat-enviar").addEventListener("click", async () => {
     refrescarMensajes(chatActivo);
   } catch (err) {
     alert(err.message);
+  }
+}
+
+document.getElementById("chat-enviar").addEventListener("click", enviarMensajeChat);
+
+document.getElementById("chat-input").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey) {
+    e.preventDefault();
+    enviarMensajeChat();
   }
 });
 
@@ -589,15 +623,18 @@ let mostrandoArchivadasQuejasEstudiante = false;
 // creamos una sola vez justo antes del textarea del mensaje. Es un dropdown
 // custom (no un <select> nativo) para poder mostrar el estado de cada
 // conversación con un badge de color y así distinguirlas cuando se repite
-// la misma materia/asesor varias veces.
+// la misma materia/asesor varias veces. Solo se muestra cuando el select
+// "queja-alcance" está en "conversacion", para que quede claro que ese caso
+// es distinto de una queja general sobre la aplicación.
 function obtenerSelectSolicitudQueja() {
   let input = document.getElementById("queja-solicitud");
   if (!input) {
     const textarea = document.getElementById("queja-mensaje");
 
     const label = document.createElement("label");
+    label.id = "queja-solicitud-label-campo";
     label.setAttribute("for", "queja-solicitud-trigger");
-    label.textContent = "¿Es sobre una conversación en particular? (opcional)";
+    label.textContent = "¿Cuál conversación?";
     label.style.display = "block";
     label.style.marginTop = "0.75rem";
 
@@ -610,7 +647,7 @@ function obtenerSelectSolicitudQueja() {
     trigger.id = "queja-solicitud-trigger";
     trigger.className = "btn btn-ghost";
     trigger.style.cssText = "width:100%; display:flex; align-items:center; justify-content:space-between; text-align:left; padding:0.6rem 0.9rem;";
-    trigger.innerHTML = `<span id="queja-solicitud-label">Queja general, no es sobre ninguna conversación</span><span>▾</span>`;
+    trigger.innerHTML = `<span id="queja-solicitud-label">Selecciona una conversación...</span><span>▾</span>`;
 
     const panel = document.createElement("div");
     panel.id = "queja-solicitud-panel";
@@ -638,6 +675,11 @@ function obtenerSelectSolicitudQueja() {
         panel.classList.add("hidden");
       }
     });
+
+    // Oculto por default: solo se revela cuando eligen "Queja sobre una
+    // conversación" en el select de alcance (ver actualizarAlcanceQueja).
+    label.classList.add("hidden");
+    wrap.classList.add("hidden");
   }
   return input;
 }
@@ -648,6 +690,30 @@ function seleccionarSolicitudQueja(id, texto) {
   document.getElementById("queja-solicitud-panel").classList.add("hidden");
 }
 
+// Muestra u oculta el selector de conversación según el select
+// "queja-alcance". Al ocultarlo, limpia la selección previa para no
+// mandar un solicitud_id "fantasma" en una queja marcada como general.
+function actualizarAlcanceQueja() {
+  const alcance = document.getElementById("queja-alcance")?.value || "app";
+  const label = document.getElementById("queja-solicitud-label-campo");
+  const wrap = document.getElementById("queja-solicitud-wrap");
+  const input = document.getElementById("queja-solicitud");
+  if (!label || !wrap) return;
+  if (alcance === "conversacion") {
+    label.classList.remove("hidden");
+    wrap.classList.remove("hidden");
+  } else {
+    label.classList.add("hidden");
+    wrap.classList.add("hidden");
+    document.getElementById("queja-solicitud-panel")?.classList.add("hidden");
+    if (input) input.value = "";
+    const triggerLabel = document.getElementById("queja-solicitud-label");
+    if (triggerLabel) triggerLabel.textContent = "Selecciona una conversación...";
+  }
+}
+
+document.getElementById("queja-alcance")?.addEventListener("change", actualizarAlcanceQueja);
+
 function badgeClassPorEstado(estado) {
   if (estado === "aceptada") return "badge-ok";
   if (estado === "finalizada") return "badge-info";
@@ -657,12 +723,16 @@ function badgeClassPorEstado(estado) {
 
 async function cargarSolicitudesParaQueja() {
   obtenerSelectSolicitudQueja();
+  actualizarAlcanceQueja();
   const panel = document.getElementById("queja-solicitud-panel");
   try {
     const solicitudes = await apiFetch(ENDPOINTS.misSolicitudesEstudiante);
     const lista = Array.isArray(solicitudes) ? solicitudes : solicitudes.solicitudes || [];
 
-    const opcionGeneral = `<div class="notif-item" data-id="" style="padding:0.6rem 0.7rem; cursor:pointer;">Queja general, no es sobre ninguna conversación</div>`;
+    if (lista.length === 0) {
+      panel.innerHTML = `<div style="padding:0.6rem 0.7rem; color:var(--text-muted); font-size:0.85rem;">Todavía no tienes conversaciones.</div>`;
+      return;
+    }
 
     // La lista ya viene ordenada por fecha (mas reciente primero); mostramos
     // solo las mas recientes para no saturar el selector.
@@ -677,7 +747,7 @@ async function cargarSolicitudesParaQueja() {
           ? new Date(s.creado_en).toLocaleString("es-MX", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })
           : "";
         return `<div class="notif-item" data-id="${s.id}" data-texto="${texto.replace(/"/g, "&quot;")}"
-            style="padding:0.6rem 0.7rem; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:0.6rem; border-top:1px solid rgba(255,255,255,0.08);">
+            style="padding:0.6rem 0.7rem; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:0.6rem;">
           <div>
             <div>${texto}</div>
             ${fecha ? `<div style="font-size:0.72rem; color:var(--text-muted); margin-top:0.15rem;">${fecha}</div>` : ""}
@@ -687,11 +757,11 @@ async function cargarSolicitudesParaQueja() {
       })
       .join("");
 
-    panel.innerHTML = opcionGeneral + opciones;
+    panel.innerHTML = opciones;
 
     panel.querySelectorAll("[data-id]").forEach((el) => {
       el.addEventListener("click", () => {
-        seleccionarSolicitudQueja(el.dataset.id, el.dataset.texto || "Queja general, no es sobre ninguna conversación");
+        seleccionarSolicitudQueja(el.dataset.id, el.dataset.texto);
       });
     });
   } catch (err) {
@@ -726,11 +796,11 @@ async function cargarMisQuejas() {
         : q.estatus === "atendida"
           ? `<button class="btn btn-ghost" style="padding:0.35rem 0.8rem; font-size:0.78rem;" onclick="archivarQuejaPropia(${q.id})">Archivar</button>`
           : "";
-      tr.innerHTML = `<td>${q.tipo === "sugerencia" ? "Sugerencia" : "Queja"}</td>
-        <td>${q.mensaje}</td>
-        <td><span class="badge ${badgeClass}">${q.estatus}</span></td>
-        <td>${q.respuesta_admin ? q.respuesta_admin : "<span style='color:var(--text-muted)'>Sin respuesta todavía</span>"}</td>
-        <td>${accion}</td>`;
+      tr.innerHTML = `<td data-label="Tipo">${q.tipo === "sugerencia" ? "Sugerencia" : "Queja"}</td>
+        <td data-label="Mensaje">${q.mensaje}</td>
+        <td data-label="Estado"><span class="badge ${badgeClass}">${q.estatus}</span></td>
+        <td data-label="Respuesta">${q.respuesta_admin ? q.respuesta_admin : "<span style='color:var(--text-muted)'>Sin respuesta todavía</span>"}</td>
+        <td data-label="">${accion}</td>`;
       tbody.appendChild(tr);
     });
   } catch (err) {
@@ -766,15 +836,30 @@ document.getElementById("btn-enviar-queja").addEventListener("click", async () =
   const msg = document.getElementById("queja-msg");
   const mensaje = document.getElementById("queja-mensaje").value.trim();
   if (!mensaje) return;
+
+  const alcance = document.getElementById("queja-alcance")?.value || "app";
+  const solicitudSeleccionada = document.getElementById("queja-solicitud")?.value || null;
+
+  if (alcance === "conversacion" && !solicitudSeleccionada) {
+    msg.textContent = "Elige a cuál conversación se refiere tu queja o sugerencia.";
+    msg.className = "form-msg show error";
+    return;
+  }
+
   try {
-    const solicitudSeleccionada = document.getElementById("queja-solicitud")?.value || null;
     await apiFetch(ENDPOINTS.quejas, {
       method: "POST",
-      body: { tipo: document.getElementById("queja-tipo").value, mensaje, solicitud_id: solicitudSeleccionada },
+      body: {
+        tipo: document.getElementById("queja-tipo").value,
+        mensaje,
+        solicitud_id: alcance === "conversacion" ? solicitudSeleccionada : null,
+      },
     });
     msg.textContent = "Enviado. El administrador lo revisará pronto.";
     msg.className = "form-msg show ok";
     document.getElementById("queja-mensaje").value = "";
+    document.getElementById("queja-alcance").value = "app";
+    actualizarAlcanceQueja();
     cargarMisQuejas();
   } catch (err) {
     msg.textContent = err.message;

@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Términos y Condiciones — Nevolux</title>
+<style>
+  :root{
+    --tinta: #1c2a24;
+    --papel: #faf8f3;
+    --papel-linea: #e7e1d3;
+    --acento: #2f6f4f;
+    --acento-suave: #e4efe7;
+    --gris: #6b6f68;
+    --serif: Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', serif;
+    --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  *{ box-sizing:border-box; }
+
+  body{
+    margin:0;
+    background:var(--papel);
+    color:var(--tinta);
+    font-family:var(--sans);
+    line-height:1.6;
+  }
+
+  a{ color:var(--acento); }
+
+  .barra{
+    position:sticky;
+    top:0;
+    z-index:20;
+    background:var(--papel);
+    border-bottom:1px solid var(--papel-linea);
+    padding:14px 24px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:16px;
+  }
+  .barra .marca{
+    font-family:var(--serif);
+    font-weight:700;
+    font-size:1.05rem;
+    letter-spacing:0.02em;
+  }
+  .barra .marca span{ color:var(--acento); }
+
+  .layout{
+    max-width:920px;
+    margin:0 auto;
+    padding:48px 24px 96px;
+    display:grid;
+    grid-template-columns:210px 1fr;
+    gap:48px;
+    align-items:start;
+  }
+
+  @media (max-width:760px){
+    .layout{ grid-template-columns:1fr; padding:32px 18px 72px; }
+    nav.indice{ display:none; }
+  }
+
+  header.portada{
+    grid-column:1 / -1;
+    border-bottom:1px solid var(--papel-linea);
+    padding-bottom:32px;
+    margin-bottom:8px;
+  }
+  header.portada .eyebrow{
+    text-transform:uppercase;
+    letter-spacing:0.14em;
+    font-size:0.72rem;
+    color:var(--acento);
+    font-weight:600;
+    margin-bottom:10px;
+  }
+  header.portada h1{
+    font-family:var(--serif);
+    font-size:2.1rem;
+    line-height:1.15;
+    margin:0 0 12px;
+  }
+  header.portada p.lead{
+    max-width:60ch;
+    color:#3a423c;
+    margin:0 0 4px;
+  }
+  nav.indice{
+    position:sticky;
+    top:76px;
+    font-size:0.82rem;
+  }
+  nav.indice .titulo{
+    text-transform:uppercase;
+    letter-spacing:0.1em;
+    font-size:0.7rem;
+    color:var(--gris);
+    margin-bottom:10px;
+  }
+  nav.indice ol{
+    list-style:none;
+    margin:0;
+    padding:0;
+    border-left:1px solid var(--papel-linea);
+  }
+  nav.indice li{ margin:0; }
+  nav.indice a{
+    display:block;
+    padding:6px 0 6px 14px;
+    color:#4b524c;
+    text-decoration:none;
+    border-left:2px solid transparent;
+    margin-left:-1px;
+  }
+  nav.indice a:hover{
+    color:var(--acento);
+    border-left-color:var(--acento);
+  }
+
+  main.contenido section{
+    padding-top:8px;
+    margin-bottom:40px;
+    scroll-margin-top:84px;
+  }
+  main.contenido h2{
+    font-family:var(--serif);
+    font-size:1.28rem;
+    margin:0 0 14px;
+    display:flex;
+    align-items:baseline;
+    gap:10px;
+  }
+  main.contenido h2 .num{
+    color:var(--acento);
+    font-variant-numeric:tabular-nums;
+    font-size:0.95rem;
+  }
+  main.contenido p{ margin:0 0 12px; color:#2a322c; }
+  main.contenido ul, main.contenido ol.reqs{
+    margin:0 0 14px;
+    padding-left:22px;
+  }
+  main.contenido li{ margin-bottom:6px; color:#2a322c; }
+  main.contenido strong{ color:var(--tinta); }
+
+  .nota{
+    background:var(--acento-suave);
+    border-left:3px solid var(--acento);
+    padding:12px 16px;
+    border-radius:4px;
+    margin:14px 0;
+    font-size:0.94rem;
+  }
+  .nota strong{ display:block; margin-bottom:2px; font-size:0.82rem; text-transform:uppercase; letter-spacing:0.04em; color:var(--acento); }
+
+  .contacto{
+    border-top:1px solid var(--papel-linea);
+    margin-top:56px;
+    padding-top:28px;
+    font-size:0.92rem;
+    color:#3a423c;
+  }
+  .contacto a{ font-weight:600; }
+
+  .volver{
+    position:fixed;
+    right:22px;
+    bottom:22px;
+    background:var(--acento);
+    color:#fff;
+    border:none;
+    padding:10px 16px;
+    border-radius:999px;
+    font-size:0.8rem;
+    cursor:pointer;
+    box-shadow:0 4px 14px rgba(0,0,0,0.18);
+    opacity:0;
+    pointer-events:none;
+    transition:opacity 0.2s ease;
+    text-decoration:none;
+  }
+  .volver.visible{ opacity:1; pointer-events:auto; }
+</style>
+</head>
+<body>
+
+<div class="barra">
+  <div class="marca">Nevolux <span>·</span> Términos y Condiciones</div>
+</div>
+
+<div class="layout">
+
+  <header class="portada">
+    <div class="eyebrow">Documento legal</div>
+    <h1>Términos y Condiciones de Uso</h1>
+    <p class="lead">Nevolux conecta a estudiantes con asesores certificados de la Universidad Tecnológica de Puebla para brindar apoyo académico. Al registrarte, aceptas estas normas, pensadas para mantener un entorno seguro, respetuoso y conforme a la legislación mexicana.</p>
+  </header>
+
+  <nav class="indice">
+    <div class="titulo">Contenido</div>
+    <ol>
+      <li><a href="#s1">1. Introducción</a></li>
+      <li><a href="#s2">2. Definiciones</a></li>
+      <li><a href="#s3">3. Objeto de la plataforma</a></li>
+      <li><a href="#s4">4. Registro de usuarios</a></li>
+      <li><a href="#s5">5. Requisitos de cuenta</a></li>
+      <li><a href="#s6">6. Obligaciones del estudiante</a></li>
+      <li><a href="#s7">7. Obligaciones del asesor</a></li>
+      <li><a href="#s8">8. Rol del administrador</a></li>
+      <li><a href="#s9">9. Uso adecuado</a></li>
+      <li><a href="#s10">10. Conductas prohibidas</a></li>
+      <li><a href="#s11">11. Datos personales</a></li>
+      <li><a href="#s12">12. Privacidad del chat</a></li>
+      <li><a href="#s13">13. Correo institucional</a></li>
+      <li><a href="#s14">14. Matrícula institucional</a></li>
+      <li><a href="#s15">15. Disponibilidad</a></li>
+      <li><a href="#s16">16. Suspensión y baja</a></li>
+      <li><a href="#s17">17. Propiedad intelectual</a></li>
+      <li><a href="#s18">18. Limitación de responsabilidad</a></li>
+      <li><a href="#s19">19. Quejas y sanciones</a></li>
+      <li><a href="#s20">20. Modificaciones</a></li>
+      <li><a href="#s21">21. Legislación aplicable</a></li>
+      <li><a href="#s23">23. Contacto</a></li>
+    </ol>
+  </nav>
+
+  <main class="contenido">
+
+    <section id="s1">
+      <h2><span class="num">1</span> Introducción</h2>
+      <p>El presente documento establece los Términos y Condiciones de Uso (los "Términos") que rigen el acceso, registro y utilización de la plataforma digital Nevolux (la "Plataforma"), desarrollada por estudiantes de la Universidad Tecnológica de Puebla (UTP).</p>
+      <p>Al crear una cuenta, iniciar sesión o utilizar cualquier funcionalidad de Nevolux, el usuario declara haber leído, comprendido y aceptado íntegramente estos Términos, así como el Aviso de Privacidad que forma parte de ellos. Si no está de acuerdo con alguna disposición, deberá abstenerse de registrarse o utilizar la Plataforma.</p>
+      <p>Nevolux se reserva el derecho de actualizar estos Términos en cualquier momento, conforme a lo establecido en la sección 20.</p>
+    </section>
+
+    <section id="s2">
+      <h2><span class="num">2</span> Definiciones</h2>
+      <ul>
+        <li><strong>Plataforma / Nevolux:</strong> el sitio web y sistema que conecta estudiantes y asesores para solicitar, ofrecer y administrar asesorías académicas.</li>
+        <li><strong>Usuario:</strong> persona física registrada, en calidad de Estudiante, Asesor o con doble rol.</li>
+        <li><strong>Estudiante:</strong> usuario que solicita asesorías académicas.</li>
+        <li><strong>Asesor:</strong> usuario que, previa certificación, imparte asesorías en una o más materias autorizadas.</li>
+        <li><strong>Administrador:</strong> usuario con privilegios de gestión, supervisión y aplicación de sanciones.</li>
+        <li><strong>Matrícula institucional:</strong> identificador único otorgado por la UTP al estudiante.</li>
+        <li><strong>Correo institucional:</strong> correo oficial del dominio autorizado (@alumno.utpuebla.edu.mx u otro que determine Nevolux).</li>
+        <li><strong>Asesoría:</strong> relación de apoyo académico entre Estudiante y Asesor, una vez aceptada la solicitud.</li>
+        <li><strong>Examen de certificación:</strong> evaluación de 25 preguntas, 10 minutos de duración y 80&nbsp;% mínimo aprobatorio, requerida para impartir una materia.</li>
+        <li><strong>Contenido del usuario:</strong> cualquier información, mensaje, evaluación, currículum o material publicado en la Plataforma.</li>
+      </ul>
+    </section>
+
+    <section id="s3">
+      <h2><span class="num">3</span> Objeto de la plataforma</h2>
+      <p>Nevolux es una plataforma tecnológica de intermediación cuya función exclusiva es facilitar la comunicación entre estudiantes y asesores de las carreras de Desarrollo de Software y Redes Digitales de la UTP, para la realización de asesorías académicas.</p>
+      <p>La Plataforma no constituye un servicio educativo formal, no otorga calificaciones oficiales, no almacena trabajos escolares ni garantiza resultados académicos. La calidad de cada asesoría es responsabilidad exclusiva del Asesor y del compromiso del Estudiante.</p>
+    </section>
+
+    <section id="s4">
+      <h2><span class="num">4</span> Registro de usuarios</h2>
+      <p>El registro es obligatorio para utilizar la Plataforma. Existen dos perfiles principales: Estudiante y Asesor. Un mismo usuario puede desempeñar ambos roles (doble rol) si cumple los requisitos de cada uno, incluyendo la certificación de materias para el perfil de Asesor.</p>
+      <p>El registro se realiza mediante formulario, aceptando expresamente estos Términos y el Aviso de Privacidad. El Administrador no se registra por formulario público: su cuenta se crea automáticamente al iniciar el servidor.</p>
+    </section>
+
+    <section id="s5">
+      <h2><span class="num">5</span> Requisitos para crear una cuenta</h2>
+      <ol class="reqs">
+        <li>Tener al menos 17 años cumplidos.</li>
+        <li>Estar cursando una carrera en la UTP, acreditado con matrícula y correo institucional.</li>
+        <li>Proporcionar datos verídicos y actualizados.</li>
+        <li>Usar únicamente el correo institucional del dominio autorizado.</li>
+        <li>Contar con matrícula institucional válida y única.</li>
+        <li>Aceptar estos Términos y el Aviso de Privacidad.</li>
+      </ol>
+      <div class="nota">
+        <strong>Menores de edad</strong>
+        Debe proporcionarse, junto con el registro, nombre y correo del padre, madre o tutor. Nevolux enviará un correo solicitando consentimiento expreso, que quedará registrado antes de habilitar la cuenta.
+      </div>
+      <p><strong>Veracidad:</strong> mentir sobre carrera, matrícula, correo u otros datos es causa de expulsión definitiva y bloqueo permanente para volver a registrarse.</p>
+      <p><strong>Asesores:</strong> solo pueden solicitar este perfil estudiantes a partir del 4.º cuatrimestre, seleccionando al menos una materia, con currículum y aprobando el examen de certificación.</p>
+    </section>
+
+    <section id="s6">
+      <h2><span class="num">6</span> Obligaciones del estudiante</h2>
+      <ul>
+        <li>Proporcionar información verídica y mantenerla actualizada.</li>
+        <li>Usar la Plataforma únicamente para solicitar asesorías legítimas.</li>
+        <li>Mantener conducta respetuosa en chats, evaluaciones y reportes.</li>
+        <li>No compartir su contraseña ni permitir el uso de su cuenta por terceros.</li>
+        <li>Calificar las asesorías finalizadas de forma objetiva y de buena fe (1 a 5 estrellas y comentario opcional).</li>
+        <li>Reportar conductas indebidas mediante el módulo de quejas.</li>
+        <li>Cumplir las políticas de inactividad y baja voluntaria.</li>
+        <li>No subir calificaciones oficiales ni trabajos/tareas escolares a la Plataforma.</li>
+      </ul>
+    </section>
+
+    <section id="s7">
+      <h2><span class="num">7</span> Obligaciones del asesor</h2>
+      <ul>
+        <li>Aprobar el examen de certificación (mínimo 80&nbsp;%) por cada materia a impartir.</li>
+        <li>Respetar el límite máximo de dos materias por Asesor.</li>
+        <li>Si reprueba el examen, esperar cuatro meses antes de reintentarlo.</li>
+        <li>Mantener su cuenta activa y responder oportunamente a las solicitudes.</li>
+        <li>Brindar orientación de buena fe, sin garantizar calificaciones ni resultados.</li>
+        <li>Mantener confidencialidad sobre la información intercambiada en las asesorías.</li>
+        <li>No cobrar ni negociar pagos a través de la Plataforma involucrando a Nevolux.</li>
+        <li>Actualizar su currículum cuando sea necesario.</li>
+        <li>Cumplir el código de conducta y demás disposiciones de estos Términos.</li>
+      </ul>
+    </section>
+
+    <section id="s8">
+      <h2><span class="num">8</span> Responsabilidades del administrador</h2>
+      <ul>
+        <li>Gestionar y aprobar (o rechazar) certificaciones de asesores.</li>
+        <li>Supervisar el cumplimiento de estos Términos.</li>
+        <li>Atender quejas, sugerencias y reportes de abuso.</li>
+        <li>Aplicar sanciones, incluyendo suspensión o expulsión.</li>
+        <li>Acceder al historial de chats únicamente cuando exista una queja formal asociada.</li>
+        <li>Proteger la integridad y disponibilidad de la Plataforma.</li>
+        <li>Notificar cambios relevantes en los Términos o vulneraciones de seguridad.</li>
+      </ul>
+    </section>
+
+    <section id="s9">
+      <h2><span class="num">9</span> Uso adecuado de la plataforma</h2>
+      <p>Está permitido solicitar y aceptar asesorías, comunicarse por el chat interno una vez aceptada la solicitud, evaluar asesorías finalizadas, presentar quejas o sugerencias, y gestionar el propio perfil (incluyendo solicitar el doble rol). El chat solo se habilita cuando el Asesor acepta la solicitud correspondiente.</p>
+    </section>
+
+    <section id="s10">
+      <h2><span class="num">10</span> Conductas prohibidas</h2>
+      <ul>
+        <li>Mensajes de odio, violencia, groserías, acoso o discriminación.</li>
+        <li>Suplantar la identidad de otra persona.</li>
+        <li>Crear cuentas múltiples o falsas.</li>
+        <li>Usar la Plataforma con fines comerciales no autorizados.</li>
+        <li>Vulnerar la seguridad o el funcionamiento del sistema.</li>
+        <li>Prestar, compartir o transferir el acceso de la cuenta a terceros.</li>
+        <li>Difundir fuera de la Plataforma información intercambiada en las asesorías, salvo obligación legal.</li>
+        <li>Subir calificaciones oficiales o trabajos escolares.</li>
+      </ul>
+      <div class="nota">
+        <strong>Sanción</strong>
+        Expulsión definitiva. En cuentas múltiples o falsas, se eliminan todas las cuentas asociadas a la misma persona.
+      </div>
+    </section>
+
+    <section id="s11">
+      <h2><span class="num">11</span> Protección de datos personales</h2>
+      <p>En cumplimiento de la LFPDPPP y su Reglamento, Nevolux pone a disposición este Aviso de Privacidad, parte integrante de estos Términos.</p>
+      <p><strong>Responsable:</strong> Proyecto Nevolux, desarrollado por estudiantes de la UTP, con domicilio de operación en Puebla, Puebla, México.</p>
+      <p><strong>Datos recabados:</strong> matrícula institucional, correo institucional, nombre completo, fecha de nacimiento, rol, historial de asesorías, evaluaciones, reportes, mensajes de chat y datos técnicos necesarios para el servicio.</p>
+      <p><strong>Finalidades:</strong> gestión de asesorías, funcionamiento interno, seguimiento de reportes, validación de identidad académica y mejora del servicio. No se usan con fines de mercadotecnia sin consentimiento expreso.</p>
+      <p><strong>No transferencia a terceros:</strong> los datos no se comparten, venden ni transfieren, salvo proveedores de servicios (hosting, correo) obligados contractualmente al mismo nivel de protección.</p>
+      <p><strong>Derechos ARCO:</strong> acceder, rectificar, cancelar y oponerse al tratamiento de datos, y revocar el consentimiento, enviando solicitud a <strong>notificacionesnevolux@gmail.com</strong> desde la cuenta institucional. Respuesta en máximo 20 días hábiles.</p>
+      <p><strong>Conservación:</strong> mientras la cuenta esté activa; al causar baja se suprimen o anonimizan según los plazos de la sección 16.</p>
+      <p><strong>Cookies:</strong> se usan las estrictamente necesarias; las no esenciales pueden aceptarse o rechazarse.</p>
+    </section>
+
+    <section id="s12">
+      <h2><span class="num">12</span> Privacidad de la información</h2>
+      <p>Las conversaciones del chat interno son privadas. La administración solo accede al historial cuando el estudiante o el asesor otorgan permiso explícito al reportar abuso, mensajes de odio u otro problema grave, y siempre con una queja formal asociada.</p>
+      <p>El historial se conserva 6 meses desde su envío, por seguridad y seguimiento de reportes; después se elimina de forma permanente.</p>
+      <p>Las evaluaciones (estrellas y comentarios) son anónimas para el Asesor. El Administrador sí tiene acceso completo con fines de supervisión y sanción.</p>
+    </section>
+
+    <section id="s13">
+      <h2><span class="num">13</span> Uso del correo institucional</h2>
+      <p>Es el medio principal de identificación y comunicación. El usuario debe registrarse solo con el correo del dominio autorizado, mantener su acceso, y recibirá por ahí resultados de exámenes, solicitudes, recuperación de contraseña y comunicaciones oficiales. En caso de pérdida de acceso, debe contactar a notificacionesnevolux@gmail.com y podría requerirse documentación adicional para verificar identidad.</p>
+    </section>
+
+    <section id="s14">
+      <h2><span class="num">14</span> Uso de la matrícula institucional</h2>
+      <p>Dato de identificación único e intransferible: debe ser real y vigente, no puede usarse la de otra persona, y se asocia a reportes y quejas para el seguimiento. Usar matrículas falsas o ajenas es causa de expulsión definitiva.</p>
+    </section>
+
+    <section id="s15">
+      <h2><span class="num">15</span> Disponibilidad del servicio</h2>
+      <p>El servicio se ofrece "según disponibilidad", sin garantizar operación ininterrumpida. Nevolux no responde por fallas ajenas a su control (caso fortuito o fuerza mayor). Aunque se hacen respaldos periódicos, no se garantiza la recuperación total ante fallas extraordinarias.</p>
+    </section>
+
+    <section id="s16">
+      <h2><span class="num">16</span> Suspensión o eliminación de cuentas</h2>
+      <p><strong>Credenciales:</strong> cada usuario es responsable al 100&nbsp;% de la confidencialidad de su contraseña y de la actividad en su cuenta.</p>
+      <p><strong>Inactividad:</strong> una cuenta sin inicio de sesión durante 5 meses continuos pasa a estado "Dada de baja".</p>
+      <p><strong>Baja voluntaria:</strong> solicitarla a notificacionesnevolux@gmail.com desde el correo institucional; los datos se suprimen o anonimizan en máximo 30 días naturales.</p>
+      <p><strong>Reactivación:</strong> dentro de los 90 días naturales tras la suspensión por inactividad; después, los datos se eliminan en 30 días adicionales y se requiere nuevo registro.</p>
+      <p><strong>Expulsión:</strong> la cuenta se deshabilita permanentemente y no puede volver a registrarse.</p>
+    </section>
+
+    <section id="s17">
+      <h2><span class="num">17</span> Propiedad intelectual</h2>
+      <p>La marca, diseño, software, código fuente y materiales propios de Nevolux son propiedad de Nevolux o sus licenciantes. El contenido publicado por el usuario sigue siendo suyo; al publicarlo otorga a Nevolux una licencia limitada, no exclusiva, gratuita y revocable para almacenarlo, mostrarlo y reproducirlo dentro de la Plataforma con el único fin de prestar el servicio.</p>
+    </section>
+
+    <section id="s18">
+      <h2><span class="num">18</span> Limitación de responsabilidad</h2>
+      <p>Nevolux actúa exclusivamente como intermediario tecnológico. La certificación del Asesor acredita el dominio de la materia evaluada, no garantiza calificaciones ni resultados académicos.</p>
+      <p>Nevolux no participa en negociaciones económicas entre usuarios; cualquier cobro o propina queda bajo responsabilidad exclusiva de las partes involucradas.</p>
+    </section>
+
+    <section id="s19">
+      <h2><span class="num">19</span> Reportes, quejas y sanciones</h2>
+      <p>Al usar el módulo de quejas, la matrícula y el nombre completo quedan asociados al reporte para su seguimiento. Antes de una expulsión definitiva, el usuario es notificado por correo institucional y cuenta con 10 días hábiles para presentar una aclaración a notificacionesnevolux@gmail.com. La resolución de la administración es inapelable.</p>
+    </section>
+
+    <section id="s20">
+      <h2><span class="num">20</span> Modificaciones a los Términos</h2>
+      <p>Nevolux puede actualizar estos Términos en cualquier momento. Los cambios relevantes se notifican por la Plataforma o al correo institucional, con al menos 10 días naturales de anticipación. El uso continuado tras esa fecha implica la aceptación de los nuevos Términos.</p>
+    </section>
+
+    <section id="s21">
+      <h2><span class="num">21</span> Legislación aplicable</h2>
+      <p>Estos Términos se rigen por las leyes de los Estados Unidos Mexicanos y del Estado de Puebla. Cualquier controversia se somete a los tribunales competentes de dicha entidad. Si alguna disposición se declara inválida, las demás permanecen vigentes. El documento se redacta en español y esa versión prevalece ante cualquier discrepancia.</p>
+    </section>
+
+    <section id="s23" class="contacto">
+      <h2><span class="num">23</span> Contacto</h2>
+      <p>Para dudas, aclaraciones, ejercicio de derechos ARCO, problemas de registro o pérdida de acceso al correo institucional:</p>
+      <p><a href="mailto:notificacionesnevolux@gmail.com">notificacionesnevolux@gmail.com</a> — usando tu correo institucional.</p>
+    </section>
+
+  </main>
+</div>
+
+<a href="#top" class="volver" id="volverArriba">Volver arriba ↑</a>
+
+<script>
+  const btnVolver = document.getElementById('volverArriba');
+  window.addEventListener('scroll', () => {
+    btnVolver.classList.toggle('visible', window.scrollY > 500);
+  });
+</script>
+
+</body>
+</html>
