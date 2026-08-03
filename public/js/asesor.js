@@ -205,7 +205,7 @@ async function cargarFotoPerfilAsesor() {
       placeholder.style.display = "flex";
     }
   } catch (err) {
-    console.warn(err.message);
+    mostrarErrorVista("view-materias", "No se pudo cargar tu foto de perfil: " + err.message);
   }
 }
 
@@ -318,8 +318,11 @@ async function cargarDatosPersonalesAsesor() {
     }
     document.getElementById("perfil-cuatrimestre").textContent = perfil.cuatrimestre || "—";
     document.getElementById("perfil-carrera").textContent = perfil.carrera || "—";
+    limpiarErrorVista("view-materias");
   } catch (err) {
-    console.warn(err.message);
+    ["perfil-nombre", "perfil-ap", "perfil-am", "perfil-nacimiento", "perfil-cuatrimestre", "perfil-carrera"]
+      .forEach((id) => { document.getElementById(id).textContent = "No se pudo cargar"; });
+    mostrarErrorVista("view-materias", "No se pudieron cargar tus datos: " + err.message);
   }
 }
 
@@ -720,8 +723,11 @@ async function refrescarMensajes(solicitudId) {
       .map((m) => `<div class="chat-msg ${m.emisor_id === session.id ? "mine" : "theirs"}">${m.texto}</div>`)
       .join("");
     cont.scrollTop = cont.scrollHeight;
+    limpiarErrorVista("view-chat");
   } catch (err) {
-    console.warn(err.message);
+    // No borramos los mensajes ya mostrados; solo avisamos que se perdió la
+    // conexión, para no dejar al asesor chateando "en el vacío" sin saberlo.
+    mostrarErrorVista("view-chat", "Se perdió la conexión con el chat: " + err.message);
   }
 }
 
@@ -908,7 +914,7 @@ async function cargarSolicitudesParaQueja() {
       });
     });
   } catch (err) {
-    console.warn("No se pudieron cargar las conversaciones para la queja:", err.message);
+    panel.innerHTML = `<div style="padding:0.6rem 0.7rem; color:var(--text-muted); font-size:0.85rem;">No se pudieron cargar tus conversaciones: ${err.message}</div>`;
   }
 }
 

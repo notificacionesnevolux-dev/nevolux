@@ -305,3 +305,33 @@ function logout() {
   clearSession();
   window.location.href = "/index.html";
 }
+
+/**
+ * Muestra un mensaje de error visible arriba de una vista (para las cargas
+ * automáticas al abrir una sección, donde antes el error solo se mandaba a
+ * console.warn y el usuario no se enteraba de que algo falló).
+ * Reutiliza el mismo banner si ya existe para no apilar mensajes repetidos
+ * (importante en cosas que hacen polling, como el chat).
+ *
+ * @param {string} viewId - id del contenedor de la vista, ej. "view-perfil"
+ * @param {string} mensaje - texto a mostrar
+ */
+function mostrarErrorVista(viewId, mensaje) {
+  const contenedor = document.getElementById(viewId);
+  if (!contenedor) return;
+  let banner = contenedor.querySelector(".error-vista-banner");
+  if (!banner) {
+    banner = document.createElement("div");
+    banner.className = "form-msg show error error-vista-banner";
+    banner.style.marginBottom = "0.8rem";
+    contenedor.prepend(banner);
+  }
+  banner.textContent = mensaje;
+}
+
+/** Quita el banner de error de una vista, si lo hay (llamar al recuperar la conexión). */
+function limpiarErrorVista(viewId) {
+  const contenedor = document.getElementById(viewId);
+  const banner = contenedor && contenedor.querySelector(".error-vista-banner");
+  if (banner) banner.remove();
+}
